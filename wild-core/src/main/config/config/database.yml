@@ -1,0 +1,8 @@
+database:
+  host: localhost
+  port: 3306
+  name: wildmc
+  username: wildmc
+  password: ''
+  use-ssl: false
+  auto-reconnect: true

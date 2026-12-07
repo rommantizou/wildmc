@@ -1,0 +1,55 @@
+plugins {
+    id 'base'
+    id 'com.gradleup.shadow' version '8.3.5' apply false
+}
+tasks.named('build') {
+    dependsOn subprojects.collect { "${it.path}:build" }
+}
+
+tasks.register('releaseJars', Sync) {
+    dependsOn tasks.named('build')
+    into layout.buildDirectory.dir('release/plugins')
+    subprojects.each { module ->
+        from(module.layout.buildDirectory.dir('libs')) { include "${module.name}.jar" }
+    }
+}
+
+tasks.register('sourceRelease', Zip) {
+    archiveFileName = 'wildmc-sources.zip'
+    destinationDirectory = layout.buildDirectory.dir('release')
+    from(rootDir) {
+        include '*.gradle', 'gradlew', 'gradlew.bat', '.gitignore', '.env.example', 'README.md'
+        include 'docs/**', 'gradle/wrapper/**', 'shared-ui/src/**', 'wild-*/build.gradle', 'wild-*/src/**', 'libs/README.md'
+        exclude '**/config.local.yml', '**/shop.local.yml'
+    }
+}
+
+subprojects {
+    plugins.withId('java') {
+        tasks.withType(AbstractArchiveTask).configureEach {
+            archiveVersion = ''
+        }
+
+        def configDirectory = layout.projectDirectory.dir('src/main/config')
+        def generatedDirectory = layout.buildDirectory.dir('generated/config')
+        def generateConfiguration = tasks.register('generateConfiguration') {
+            inputs.files(fileTree(configDirectory))
+            outputs.dir(generatedDirectory)
+            doLast {
+                def source = configDirectory.asFile
+                if (!source.isDirectory()) return
+                def output = generatedDirectory.get().asFile
+                output.mkdirs()
+                source.eachDir { group ->
+                    def fragments = fileTree(group).matching { include '*.yml' }.files.sort { it.name }
+                    new File(output, "${group.name}.yml").setText(
+                        fragments.collect { it.getText('UTF-8').trim() }.join('\n\n') + '\n', 'UTF-8')
+                }
+            }
+        }
+        tasks.named('processResources') {
+            dependsOn generateConfiguration
+            from generatedDirectory
+        }
+    }
+}

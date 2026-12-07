@@ -1,0 +1,40 @@
+name: wild-lobby
+version: 0.1.0-SNAPSHOT
+main: br.com.wildmc.lobby.WildLobbyPlugin
+depend: [wild-core]
+author: WildMC
+commands:
+  fly:
+    description: Alterna o voo no lobby.
+  loja:
+    description: Abre a loja de ranks.
+    aliases: [shop]
+  statistics:
+    description: Abre suas estatisticas.
+    aliases: [stats]
+  perfil:
+    description: Abre o perfil.
+  prefs:
+    description: Abre suas preferencias.
+  skin:
+    description: Abre a biblioteca de skins.
+  wnpc:
+    description: Gerencia NPCs do Lobby.
+    usage: /wnpc set <duels|academy|walls|hg|loja> ou /wnpc remove <id> ou /wnpc list
+    permission: wild.lobby.npc
+  wbuild:
+    description: Alterna o modo construcao no Lobby.
+    permission: wild.lobby.build
+  wsetlobby:
+    description: Define o spawn de entrada do Lobby.
+    usage: /wsetlobby
+    permission: wild.lobby.setspawn
+permissions:
+  wild.lobby.fly:
+    default: op
+  wild.lobby.npc:
+    default: op
+  wild.lobby.build:
+    default: op
+  wild.lobby.setspawn:
+    default: op

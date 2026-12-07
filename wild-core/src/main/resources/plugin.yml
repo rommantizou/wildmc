@@ -1,0 +1,67 @@
+name: wild-core
+version: '${version}'
+main: br.com.wildmc.core.WildCorePlugin
+author: WildMC
+commands:
+  party:
+    description: Gerencia sua party na network.
+  pc:
+    description: Bate-papo da party.
+  tag:
+    description: Seleciona sua tag.
+    usage: /tag <nome|off>
+permissions:
+  wild.tag.2027:
+    default: op
+  wild.tag.natal:
+    default: op
+  wild.tag.spooky:
+    default: op
+  wild.tag.alpha:
+    default: op
+  wild.tag.studio:
+    default: op
+  wild.tag.builder:
+    default: op
+  wild.tag.mod+:
+    default: op
+  wild.tag.champion:
+    default: op
+  wild.tag.destaque:
+    default: op
+  wild.tag.partner:
+    default: op
+  wild.tag.vip:
+    default: op
+  wild.tag.tiktok:
+    default: op
+  wild.tag.stream:
+    default: op
+  wild.tag.shorts:
+    default: op
+  wild.tag.trial:
+    default: op
+  wild.tag.partner+:
+    default: op
+  wild.tag.2026:
+    default: op
+  wild.tag.2025:
+    default: op
+  wild.tag.beta:
+    default: op
+  wild.tag.top:
+    default: op
+  wild.tag.ferias:
+    default: op
+  wild.tag.mod:
+    default: op
+  wild.tag.admin:
+    default: op
+  wild.tag.savage:
+    default: op
+  wild.tag.wild:
+    default: op
+  wild.tag.native:
+    default: op
+description: Núcleo obrigatório da network WildMC.
+

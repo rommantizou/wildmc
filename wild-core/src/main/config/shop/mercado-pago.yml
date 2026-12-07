@@ -1,0 +1,5 @@
+mercado-pago:
+  api: orders
+  token-environment: WILD_MERCADO_PAGO_TOKEN
+  access-token: ''
+  test-payer-email: 'test_payer@example.com'

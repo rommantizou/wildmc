@@ -1,0 +1,5 @@
+motd:
+  enabled: true
+  lines:
+    - '                    &2&lWILD &7» &ewww.wildmc.com.br'
+    - '                          &6&lVENHA JOGAR!'

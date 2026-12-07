@@ -1,0 +1,14 @@
+protections:
+  damage: true
+  hunger: true
+  natural-mobs: true
+  blocks: true
+  items: true
+  inventory: true
+  interactions: true
+  weather: true
+  day: true
+  explosions: true
+  fire: true
+  void: true
+  respawn: true

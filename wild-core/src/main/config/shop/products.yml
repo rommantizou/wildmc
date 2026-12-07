@@ -1,0 +1,114 @@
+products:
+  native-mensal:
+    rank: native
+    name: '&aNative'
+    term: Mensal
+    days: 30
+    price: '14.99'
+    benefits: &native
+      - '&a✔ &7Voar no Lobby.'
+      - '&a✔ &7Criar clans.'
+      - '&a✔ &7Skin customizada.'
+      - '&a✔ &7Acessar o servidor lotado.'
+  native-trimestral:
+    rank: native
+    name: '&aNative'
+    term: Trimestral
+    days: 90
+    price: '24.99'
+    benefits: *native
+  native-vitalicio:
+    rank: native
+    name: '&aNative'
+    term: Vitalício
+    days: 0
+    price: '34.99'
+    benefits: *native
+  wild-mensal:
+    rank: wild
+    name: '&6Wild'
+    term: Mensal
+    days: 30
+    price: '24.99'
+    benefits: &wild
+      - '&a✔ &7Anúncio ao entrar.'
+      - '&a✔ &7Cosméticos exclusivos.'
+      - '&a✔ &7Medalhas exclusivas.'
+      - '&a✔ &7Tudo do &aNATIVE&7.'
+  wild-trimestral:
+    rank: wild
+    name: '&6Wild'
+    term: Trimestral
+    days: 90
+    price: '39.99'
+    benefits: *wild
+  wild-vitalicio:
+    rank: wild
+    name: '&6Wild'
+    term: Vitalício
+    days: 0
+    price: '49.99'
+    benefits: *wild
+  savage-mensal:
+    rank: savage
+    name: '&cSavage'
+    term: Mensal
+    days: 30
+    price: '34.99'
+    benefits: &savage
+      - '&a✔ &7A cada mês de &aassinatura'
+      - '&7decorrido, você libera uma'
+      - '&ecor nova &7da tag &cSAVAGE&7.'
+      - '&a✔ &7Crie salas e eventos customizados(a).'
+      - '&a✔ &7Se camufle com o &b/nick&7.'
+      - '&a✔ &7Cosméticos exclusivos.'
+      - '&a✔ &7Tudo do &6WILD &7e inferior.'
+  savage-trimestral:
+    rank: savage
+    name: '&cSavage'
+    term: Trimestral
+    days: 90
+    price: '54.99'
+    benefits: *savage
+  savage-semestral:
+    rank: savage
+    name: '&cSavage'
+    term: Semestral
+    days: 180
+    price: '74.99'
+    benefits: *savage
+  clan-emerald:
+    rank: 'clan:emerald'
+    name: '&aEmerald'
+    term: Vitalício
+    days: 0
+    price: '14.99'
+    benefits: []
+  clan-sapphire:
+    rank: 'clan:sapphire'
+    name: '&9Sapphire'
+    term: Vitalício
+    days: 0
+    price: '19.99'
+    benefits: []
+  clan-diamond:
+    rank: 'clan:diamond'
+    name: '&bDiamond'
+    term: Vitalício
+    days: 0
+    price: '19.99'
+    benefits: []
+  clan-ruby:
+    rank: 'clan:ruby'
+    name: '&cRuby'
+    term: Vitalício
+    days: 0
+    price: '24.99'
+    benefits: []
+  clan-amethyst:
+    rank: 'clan:amethyst'
+    name: '&5Amethyst'
+    term: Vitalício
+    days: 0
+    price: '29.99'
+    benefits: []

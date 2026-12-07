@@ -1,0 +1,20 @@
+plugins { id 'java' }
+sourceSets.main.java.srcDir rootProject.file('shared-ui/src/main/java')
+tasks.named('compileJava') { dependsOn ':wild-core:shadowJar' }
+group = 'br.com.wildmc'
+version = '0.1.0-SNAPSHOT'
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+    maven { url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }
+}
+dependencies {
+    compileOnly 'com.google.zxing:core:3.5.3'
+    compileOnly files(rootProject.file('libs/spigot-1.8.8.jar'))
+    compileOnly project(':wild-core')
+    compileOnly 'org.spigotmc:spigot-api:1.8.8-R0.1-SNAPSHOT'
+}
+java { toolchain.languageVersion = JavaLanguageVersion.of(8) }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+sourceCompatibility = JavaVersion.VERSION_1_8
+targetCompatibility = JavaVersion.VERSION_1_8

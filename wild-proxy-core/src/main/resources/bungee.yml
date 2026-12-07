@@ -1,0 +1,4 @@
+name: wild-proxy-core
+main: br.com.wildmc.proxy.WildProxyCore
+version: 0.1.0-SNAPSHOT
+author: WildMC

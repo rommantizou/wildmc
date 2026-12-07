@@ -1,0 +1,14 @@
+name: wild-login
+version: 0.1.0-SNAPSHOT
+main: br.com.wildmc.login.WildLogin
+depend: [wild-core]
+commands:
+  wsetlogin:
+    description: Define o spawn do servidor de login.
+  login:
+    aliases: [logar]
+  register:
+    aliases: [registrar]
+permissions:
+  wild.login.admin:
+    default: op

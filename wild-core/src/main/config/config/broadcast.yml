@@ -1,0 +1,10 @@
+broadcast:
+  enabled: true
+  interval-seconds: 40
+  messages:
+    - '&aWILD &7» &fCrie um novo clan usando &b/clan criar <nome> <tag>'
+    - '&aWILD &7» &fAcompanhe nossas ofertas em &ewild.com.br/loja'
+    - '&aWILD &7» &fFique por dentro do nosso cronograma de eventos! Saiba mais em &bdiscord.gg/wildmc'
+    - '&aWILD &7» &fAdquira já o nosso &2rank &lSAVAGE&f: &bwild.com.br/loja'
+    - '&aWILD &7» &fCansado da mesma &cvelha skin&f? Confira nossas opções em &b/skin'
+    - '&aWILD &7» &fMude sua experiência de jogo usando o &6/prefs&f. Ajuste tudo do seu jeito!'

@@ -1,0 +1,40 @@
+name: wild-academy
+version: 0.1.0-SNAPSHOT
+main: br.com.wildmc.academy.WildAcademy
+depend: [wild-core]
+commands:
+  rank:
+    description: Mostra seu rank e XP.
+  ranklist:
+    description: Lista os ranks do Academy.
+  ranking:
+    description: Mostra seu ranking.
+  walb:
+    aliases: [wleaderboard]
+    description: Posiciona e remove leaderboards por ID.
+  wsetlobby:
+    description: Define o spawn do Academy.
+  fly:
+    description: Alterna o voo no Academy.
+  perfil:
+    description: Abre o perfil.
+  prefs:
+    description: Abre as preferências.
+  skin:
+    description: Abre a biblioteca de skins.
+  statistics:
+    aliases: [stats]
+    description: Abre as estatísticas.
+  wanpc:
+    aliases: [wnpc]
+    description: Gerencia NPCs do Academy.
+    permission: wild.academy.npc
+permissions:
+  wild.academy.leaderboard:
+    default: op
+  wild.academy.setspawn:
+    default: op
+  wild.academy.events.create:
+    default: op
+  wild.academy.npc:
+    default: op
