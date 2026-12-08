@@ -16,6 +16,7 @@ final class AcademyRanks implements CommandExecutor {
   private final String[] colors = {"§7", "§8", "§6", "§3", "§a", "§b", "§c", "§4"};
   private final String[] symbols = {"☆", "✶", "✷", "❖", "✦", "✹", "❀", "❂"};
   private final String[] divisions = {"I", "II", "III", "IV", "V"};
+  private boolean refreshing;
 
   AcademyRanks(WildAcademy plugin) {
     this.plugin = plugin;
@@ -41,6 +42,74 @@ final class AcademyRanks implements CommandExecutor {
     plugin.saveConfig();
     for (String command : Arrays.asList("rank", "ranklist", "ranking"))
       plugin.getCommand(command).setExecutor(this);
+    Bukkit.getScheduler().runTaskTimer(plugin, this::refreshSuffixes, 1L, 100L);
+  }
+
+  private void refreshSuffixes() {
+    if (refreshing || Bukkit.getOnlinePlayers().isEmpty()) return;
+    List<UUID> players = new ArrayList<>();
+    br.com.wildmc.core.service.PlayerDataService data =
+        core.services().get(br.com.wildmc.core.service.PlayerDataService.class);
+    br.com.wildmc.core.service.PlayerSuffixService display =
+        core.services().get(br.com.wildmc.core.service.PlayerSuffixService.class);
+    for (Player player : Bukkit.getOnlinePlayers()) {
+      UUID id = player.getUniqueId();
+      if (data.get(id, "academy-rank").getBoolean("unlocked", false)) players.add(id);
+      else display.clear(id);
+    }
+    if (players.isEmpty()) return;
+    refreshing = true;
+    Bukkit.getScheduler()
+        .runTaskAsynchronously(
+            plugin,
+            () -> {
+              Map<UUID, Long> values = new HashMap<>();
+              String parameters = String.join(",", Collections.nCopies(players.size(), "?"));
+              try (Connection db = core.database().openConnection();
+                  PreparedStatement query =
+                      db.prepareStatement(
+                          "SELECT player_uuid,ranking FROM wild_academy_leaderboard WHERE"
+                              + " player_uuid IN ("
+                              + parameters
+                              + ")")) {
+                for (int i = 0; i < players.size(); i++)
+                  query.setString(i + 1, players.get(i).toString());
+                try (ResultSet rows = query.executeQuery()) {
+                  while (rows.next())
+                    values.put(UUID.fromString(rows.getString(1)), rows.getLong(2));
+                }
+                Bukkit.getScheduler()
+                    .runTask(
+                        plugin,
+                        () -> {
+                          br.com.wildmc.core.service.PlayerSuffixService suffixes =
+                              core.services()
+                                  .get(br.com.wildmc.core.service.PlayerSuffixService.class);
+                          for (UUID id : players) {
+                            Player player = Bukkit.getPlayer(id);
+                            if (player != null && player.isOnline())
+                              suffixes.set(id, badge(values.getOrDefault(id, 0L)));
+                          }
+                          refreshing = false;
+                        });
+              } catch (SQLException ex) {
+                Bukkit.getScheduler().runTask(plugin, () -> refreshing = false);
+                plugin.getLogger().warning("Não foi possível atualizar os ranks no chat e na tab.");
+              }
+            });
+  }
+
+  private String badge(long xp) {
+    int tier = 0, division = 0;
+    for (int i = 0; i < names.length; i++) {
+      List<Long> thresholds = limits(i);
+      for (int d = 0; d < thresholds.size(); d++)
+        if (xp >= thresholds.get(d)) {
+          tier = i;
+          division = d;
+        }
+    }
+    return " " + colors[tier] + divisions[Math.min(division, 4)] + symbols[tier];
   }
 
   private List<Long> limits(int tier) {

@@ -18,7 +18,13 @@ public final class AcademyKitMenus implements Listener {
   private final YamlConfiguration layouts;
   private final br.com.wildmc.core.service.PlayerDataService shared;
   private final String[] modes = {
-    "Arena Build Flat", "Arena Build Cave", "Arena Scrim", "Arena Anchor", "Digger"
+    "Arena Build Flat",
+    "Arena Build Cave",
+    "Arena Scrim",
+    "Arena Anchor",
+    "Digger",
+    "Gladiator",
+    "Simulator"
   };
   private final Material[] icons = {
     Material.GRASS, Material.STONE, Material.DIAMOND_SWORD, Material.ANVIL, Material.DRAGON_EGG
@@ -137,7 +143,7 @@ public final class AcademyKitMenus implements Listener {
             27,
             challenge ? "Desafiar jogador" : "Editor de kit",
             -1);
-    for (int i = 0; i < modes.length; i++)
+    for (int i = 0; i < icons.length; i++)
       menu.inventory.setItem(
           10 + i,
           item(
@@ -190,6 +196,41 @@ public final class AcademyKitMenus implements Listener {
 
   private ItemStack[] defaults(int mode) {
     ItemStack[] items = new ItemStack[45];
+    if (mode == 5 || mode == 6) {
+      for (int base : new int[] {0, 9}) {
+        items[base] = stack(Material.IRON_HELMET, 1);
+        items[base + 1] = stack(Material.IRON_CHESTPLATE, 1);
+        items[base + 2] = stack(Material.IRON_LEGGINGS, 1);
+        items[base + 3] = stack(Material.IRON_BOOTS, 1);
+        items[base + 4] = stack(Material.BOWL, 64);
+        for (int col = 5; col <= 7; col++)
+          items[base + col] = new ItemStack(Material.INK_SACK, 64, (short) 3);
+      }
+      if (mode == 5) {
+        items[8] = stack(Material.STONE_AXE, 1);
+        items[17] = stack(Material.STONE_PICKAXE, 1);
+        items[18] = stack(Material.LAVA_BUCKET, 1);
+        items[19] = stack(Material.LAVA_BUCKET, 1);
+        items[37] = stack(Material.WOOD, 64);
+        items[38] = stack(Material.LAVA_BUCKET, 1);
+        items[39] = stack(Material.WATER_BUCKET, 1);
+        items[44] = stack(Material.COBBLE_WALL, 64);
+      } else {
+        items[7] = stack(Material.STONE_AXE, 1);
+        items[8] = stack(Material.LAVA_BUCKET, 1);
+        items[14] = stack(Material.RED_MUSHROOM, 64);
+        items[15] = stack(Material.BROWN_MUSHROOM, 64);
+        items[16] = stack(Material.STONE_PICKAXE, 1);
+        items[17] = stack(Material.LAVA_BUCKET, 1);
+        items[25] = stack(Material.WEB, 3);
+        items[26] = stack(Material.WOOD, 64);
+        items[37] = stack(Material.COBBLE_WALL, 64);
+        items[38] = stack(Material.WATER_BUCKET, 1);
+        items[39] = stack(Material.LAVA_BUCKET, 1);
+      }
+      items[36] = stack(mode == 5 ? Material.DIAMOND_SWORD : Material.IRON_SWORD, 1);
+      return items;
+    }
     if (mode == 2 || mode == 3 || mode == 4) {
       if (mode == 4) {
         for (int row = 0; row < 2; row++) {
@@ -259,6 +300,10 @@ public final class AcademyKitMenus implements Listener {
   }
 
   void edit(Player player, int mode, boolean reset) {
+    edit(player, mode, reset, () -> modeMenu(player, false), "Editor de kit");
+  }
+
+  void edit(Player player, int mode, boolean reset, Runnable back, String backTitle) {
     YamlConfiguration stored = shared.get(player.getUniqueId(), "kit-layouts");
     layouts.set(player.getUniqueId().toString(), null);
     for (Map.Entry<String, Object> entry : stored.getValues(true).entrySet()) {
@@ -266,6 +311,8 @@ public final class AcademyKitMenus implements Listener {
         layouts.set(player.getUniqueId() + "." + entry.getKey(), entry.getValue());
     }
     Menu menu = new Menu("edit", 54, "Editor de kit: " + modes[mode], mode);
+    menu.back = back;
+    menu.backTitle = backTitle;
     ItemStack[] contents = defaults(mode);
     if (!reset
         && (mode < 2 || stored.getInt("layout-version." + mode, 0) >= 2)
@@ -304,7 +351,7 @@ public final class AcademyKitMenus implements Listener {
             "§cRedefinir inventário",
             "§7Redefina o formato padrão do",
             "§7inventário"));
-    menu.inventory.setItem(49, item(Material.ARROW, 1, 0, "§aVoltar", "§7Para Editor de kit."));
+    menu.inventory.setItem(49, item(Material.ARROW, 1, 0, "§aVoltar", "§7Para " + backTitle + "."));
     menu.inventory.setItem(
         50,
         item(
@@ -379,8 +426,8 @@ public final class AcademyKitMenus implements Listener {
                 : "§eA compra deste kit estará disponível com a implementação das habilidades.");
       }
     } else if (menu.type.equals("edit")) {
-      if (slot == 49) modeMenu(player, false);
-      else if (slot == 48) edit(player, menu.mode, true);
+      if (slot == 49) menu.back.run();
+      else if (slot == 48) edit(player, menu.mode, true, menu.back, menu.backTitle);
       else if (slot == 50) {
         List<ItemStack> saved = new ArrayList<>();
         for (int i = 0; i < 45; i++) saved.add(editable(i) ? menu.inventory.getItem(i) : null);
@@ -394,7 +441,7 @@ public final class AcademyKitMenus implements Listener {
           shared.put(player.getUniqueId(), "kit-layouts", row);
           layouts.save(file);
           player.sendMessage("§aFormato do inventário salvo!");
-          modeMenu(player, false);
+          menu.back.run();
         } catch (IOException ex) {
           layouts.set(key, previous);
           player.sendMessage("§cNão foi possível salvar o formato.");
@@ -442,6 +489,8 @@ public final class AcademyKitMenus implements Listener {
     final String type;
     final int mode;
     final Inventory inventory;
+    Runnable back;
+    String backTitle;
 
     Menu(String type, int size, String title, int mode) {
       this.type = type;

@@ -3,6 +3,10 @@ version: 0.1.0-SNAPSHOT
 main: br.com.wildmc.academy.WildAcademy
 depend: [wild-core]
 commands:
+  wdamage:
+    description: Configura a arena de Damage ou sai do treino.
+  wbuild:
+    description: Alterna o modo de construção no lobby do Academy.
   rank:
     description: Mostra seu rank e XP.
   ranklist:
@@ -30,6 +34,10 @@ commands:
     description: Gerencia NPCs do Academy.
     permission: wild.academy.npc
 permissions:
+  wild.academy.damage.admin:
+    default: op
+  wild.academy.build:
+    default: op
   wild.academy.leaderboard:
     default: op
   wild.academy.setspawn:

@@ -160,7 +160,8 @@ final class ArenaBuildMenus implements Listener {
     Menu menu = (Menu) event.getView().getTopInventory().getHolder();
     int slot = event.getRawSlot();
     if (slot == 53) {
-      plugin.kitMenus.edit(player, menu.editor, false);
+      plugin.kitMenus.edit(
+          player, menu.editor, false, () -> open(player, menu.editor), "Selecionar kit");
       return;
     }
     YamlConfiguration row = shared.get(player.getUniqueId(), "arena-build");

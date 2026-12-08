@@ -18,6 +18,7 @@ public final class WildAcademy extends JavaPlugin implements Listener {
   private WildCorePlugin core;
   AcademyKitMenus kitMenus;
   private AcademyLeaderboards leaderboards;
+  DamageTraining damageTraining;
   private ExecutorService database;
   private final Map<UUID, Stats> stats = new HashMap<>();
   private final Map<UUID, Board> boards = new HashMap<>();
@@ -59,6 +60,7 @@ public final class WildAcademy extends JavaPlugin implements Listener {
     kitMenus.start();
     new ProfileMenus(this).start();
     new GameSelector(this).start();
+    damageTraining = new DamageTraining(this);
     for (Player p : Bukkit.getOnlinePlayers()) load(p);
     Bukkit.getScheduler()
         .runTaskTimer(
@@ -118,6 +120,10 @@ public final class WildAcademy extends JavaPlugin implements Listener {
   }
 
   private void save(UUID id, Stats data) {
+    save(id, data, 0, null);
+  }
+
+  private void save(UUID id, Stats data, long xpDelta, String name) {
     long kills = data.kills, deaths = data.deaths, streak = data.killstreak, coins = data.coins;
     database.execute(
         () -> {
@@ -127,12 +133,26 @@ public final class WildAcademy extends JavaPlugin implements Listener {
                       "INSERT INTO wild_academy_stats (player_uuid,kills,deaths,killstreak,coins)"
                           + " VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE"
                           + " kills=VALUES(kills),deaths=VALUES(deaths),killstreak=VALUES(killstreak),coins=VALUES(coins)")) {
+            db.setAutoCommit(false);
             sql.setString(1, id.toString());
             sql.setLong(2, kills);
             sql.setLong(3, deaths);
             sql.setLong(4, streak);
             sql.setLong(5, coins);
             sql.executeUpdate();
+            if (xpDelta != 0) {
+              try (PreparedStatement xp =
+                  db.prepareStatement(
+                      "INSERT INTO wild_academy_leaderboard (player_uuid,player_name,ranking)"
+                          + " VALUES (?,?,?) ON DUPLICATE KEY UPDATE"
+                          + " player_name=VALUES(player_name),ranking=ranking+VALUES(ranking)")) {
+                xp.setString(1, id.toString());
+                xp.setString(2, name);
+                xp.setLong(3, xpDelta);
+                xp.executeUpdate();
+              }
+            }
+            db.commit();
           } catch (SQLException ex) {
             getLogger().severe("Falha ao salvar estatísticas do Academy para " + id);
           }
@@ -250,6 +270,7 @@ public final class WildAcademy extends JavaPlugin implements Listener {
   @EventHandler
   public void death(PlayerDeathEvent event) {
     Player victim = event.getEntity();
+    if (damageTraining != null && damageTraining.isTraining(victim)) return;
     Stats dead = stats.get(victim.getUniqueId());
     if (dead != null) {
       dead.deaths++;
@@ -273,6 +294,7 @@ public final class WildAcademy extends JavaPlugin implements Listener {
 
   @Override
   public void onDisable() {
+    if (damageTraining != null) damageTraining.close();
     Bukkit.getScheduler().cancelTasks(this);
     if (database == null) return;
     for (Map.Entry<UUID, Stats> entry : stats.entrySet()) save(entry.getKey(), entry.getValue());
@@ -290,6 +312,20 @@ public final class WildAcademy extends JavaPlugin implements Listener {
   long coins(Player player) {
     Stats data = stats.get(player.getUniqueId());
     return data == null ? 0 : data.coins;
+  }
+
+  boolean statsReady(Player player) {
+    return stats.containsKey(player.getUniqueId());
+  }
+
+  void damageDefeat(Player player) {
+    Stats data = stats.get(player.getUniqueId());
+    if (data == null) return;
+    data.deaths++;
+    data.killstreak = 0;
+    Board board = boards.get(player.getUniqueId());
+    if (board != null) board.update(data);
+    save(player.getUniqueId(), data, -2, player.getName());
   }
 
   private static final class Stats {

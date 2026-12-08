@@ -17,7 +17,8 @@ final class AcademyLeaderboards implements Listener, CommandExecutor, TabComplet
   private final Map<String, List<String>> results = new HashMap<>();
   private final Set<UUID> stale = new HashSet<>();
   private boolean busy;
-  private int page;
+  private final Set<Integer> interactiveIds = java.util.concurrent.ConcurrentHashMap.newKeySet();
+  private static final String INTERCEPTOR = "wild_academy_holograms";
   private final Map<UUID, Long> clicks = new HashMap<>();
 
   AcademyLeaderboards(WildAcademy plugin) throws SQLException {
@@ -77,17 +78,20 @@ final class AcademyLeaderboards implements Listener, CommandExecutor, TabComplet
                 plugin.getConfig().getDouble(path + ".z")));
     }
     persistEntities();
-    for (Player player : Bukkit.getOnlinePlayers()) record(player, 0);
-    Bukkit.getScheduler().runTaskTimer(plugin, () -> refresh(), 1L, 600L);
+    for (Player player : Bukkit.getOnlinePlayers()) {
+      record(player, 0);
+      intercept(player);
+    }
     Bukkit.getScheduler()
         .runTaskTimer(
             plugin,
             () -> {
-              page++;
-              for (Board board : boards.values()) board.render();
+              for (Player player : Bukkit.getOnlinePlayers())
+                for (Board board : boards.values()) board.sync(player);
             },
-            200L,
-            200L);
+            1L,
+            20L);
+    Bukkit.getScheduler().runTaskTimer(plugin, () -> refresh(), 1L, 600L);
   }
 
   private boolean valid(String type) {
@@ -150,46 +154,188 @@ final class AcademyLeaderboards implements Listener, CommandExecutor, TabComplet
     if (select(event.getPlayer(), event.getRightClicked())) event.setCancelled(true);
   }
 
+  @EventHandler(priority = EventPriority.LOWEST)
+  public void clickText(PlayerInteractEvent event) {
+    switch (event.getAction()) {
+      case LEFT_CLICK_AIR:
+      case LEFT_CLICK_BLOCK:
+      case RIGHT_CLICK_AIR:
+      case RIGHT_CLICK_BLOCK:
+        break;
+      default:
+        return;
+    }
+    if (clickNearbyText(event.getPlayer())) event.setCancelled(true);
+  }
+
+  @EventHandler(priority = EventPriority.LOWEST)
+  public void swing(PlayerAnimationEvent event) {
+    if (clickNearbyText(event.getPlayer())) event.setCancelled(true);
+  }
+
+  private void intercept(Player player) {
+    io.netty.channel.Channel channel =
+        ((org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer) player)
+            .getHandle()
+            .playerConnection
+            .networkManager
+            .channel;
+    channel
+        .eventLoop()
+        .execute(
+            () -> {
+              if (!channel.isActive() || channel.pipeline().get("packet_handler") == null) return;
+              if (channel.pipeline().get(INTERCEPTOR) != null)
+                channel.pipeline().remove(INTERCEPTOR);
+              channel
+                  .pipeline()
+                  .addBefore(
+                      "packet_handler",
+                      INTERCEPTOR,
+                      new HologramPacketHandler(
+                          interactiveIds::contains,
+                          id -> {
+                            if (plugin.isEnabled())
+                              Bukkit.getScheduler()
+                                  .runTask(
+                                      plugin,
+                                      () -> {
+                                        if (player.isOnline()) clickNearbyText(player);
+                                      });
+                          }));
+            });
+  }
+
+  private void removeInterceptor(Player player) {
+    io.netty.channel.Channel channel =
+        ((org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer) player)
+            .getHandle()
+            .playerConnection
+            .networkManager
+            .channel;
+    channel
+        .eventLoop()
+        .execute(
+            () -> {
+              if (channel.pipeline().get(INTERCEPTOR) != null)
+                channel.pipeline().remove(INTERCEPTOR);
+            });
+  }
+
+  private int textWidth(String text) {
+    String plain = ChatColor.stripColor(text == null ? "" : text);
+    try {
+      return org.bukkit.map.MinecraftFont.Font.getWidth(plain)
+          + (text != null && text.contains("§l") ? plain.length() : 0);
+    } catch (IllegalArgumentException exception) {
+      return plain.length() * 6;
+    }
+  }
+
+  private boolean clickNearbyText(Player player) {
+    Location eye = player.getEyeLocation();
+    org.bukkit.util.Vector direction = eye.getDirection();
+    Board target = null;
+    boolean selector = false;
+    double nearest = Double.POSITIVE_INFINITY;
+    for (Board board : boards.values()) {
+      for (List<ArmorStand> group : Arrays.asList(board.selector, board.lines)) {
+        for (ArmorStand line : group) {
+          if (!line.isValid() || !eye.getWorld().equals(line.getWorld())) continue;
+          Location at = line.getLocation();
+          double distance =
+              HologramLineHitbox.intersect(
+                  eye.getX(),
+                  eye.getY(),
+                  eye.getZ(),
+                  direction.getX(),
+                  direction.getY(),
+                  direction.getZ(),
+                  at.getX(),
+                  at.getY() + HologramLineHitbox.labelHeight(line.isMarker(), line.isSmall()),
+                  at.getZ(),
+                  textWidth(line.getCustomName()));
+          if (!Double.isNaN(distance) && distance < nearest) {
+            target = board;
+            selector = group == board.selector;
+            nearest = distance;
+          }
+        }
+      }
+    }
+    if (target == null) return false;
+    long now = System.currentTimeMillis();
+    if (now - clicks.getOrDefault(player.getUniqueId(), 0L) < 350) return true;
+    clicks.put(player.getUniqueId(), now);
+    if (selector) {
+      target.type =
+          target.type.equals("ranking")
+              ? "kills"
+              : target.type.equals("kills") ? "maxstreak" : "ranking";
+      target.page = 0;
+      for (Map.Entry<Integer, Board> entry : boards.entrySet())
+        if (entry.getValue() == target)
+          plugin.getConfig().set("leaderboards." + entry.getKey() + ".type", target.type);
+      plugin.saveConfig();
+    } else target.page = (target.page + 1) % 10;
+    player.playSound(player.getLocation(), Sound.WOOD_CLICK, 1.0f, 1.0f);
+    target.render();
+    return true;
+  }
+
   @EventHandler
   public void interact(PlayerInteractEntityEvent event) {
-    if (select(event.getPlayer(), event.getRightClicked())) event.setCancelled(true);
+    if (interactiveIds.contains(event.getRightClicked().getEntityId())) {
+      clickNearbyText(event.getPlayer());
+      event.setCancelled(true);
+    }
   }
 
   @EventHandler
   public void hit(org.bukkit.event.entity.EntityDamageByEntityEvent event) {
     if (event.getDamager() instanceof Player
-        && select((Player) event.getDamager(), event.getEntity())) event.setCancelled(true);
+        && interactiveIds.contains(event.getEntity().getEntityId())) {
+      clickNearbyText((Player) event.getDamager());
+      event.setCancelled(true);
+    }
   }
 
   private boolean select(Player player, Entity entity) {
-    for (Map.Entry<Integer, Board> entry : boards.entrySet()) {
-      Board board = entry.getValue();
-      if (!board.selector.contains(entity)) continue;
-      if (player.getLocation().distanceSquared(entity.getLocation()) > 36) return true;
-      long now = System.currentTimeMillis();
-      if (now - clicks.getOrDefault(player.getUniqueId(), 0L) < 350) return true;
-      clicks.put(player.getUniqueId(), now);
-      board.type =
-          board.type.equals("ranking")
-              ? "kills"
-              : board.type.equals("kills") ? "maxstreak" : "ranking";
-      player.playSound(player.getLocation(), Sound.WOOD_CLICK, 1.0f, 1.0f);
-      plugin.getConfig().set("leaderboards." + entry.getKey() + ".type", board.type);
-      plugin.saveConfig();
-      board.render();
-      return true;
-    }
-    return false;
+    if (!interactiveIds.contains(entity.getEntityId())) return false;
+    clickNearbyText(player);
+    return true;
+  }
+
+  @EventHandler
+  public void quit(PlayerQuitEvent event) {
+    removeInterceptor(event.getPlayer());
+    clicks.remove(event.getPlayer().getUniqueId());
+    for (Board board : boards.values()) board.forget(event.getPlayer());
+  }
+
+  @EventHandler
+  public void world(PlayerChangedWorldEvent event) {
+    for (Board board : boards.values()) board.forget(event.getPlayer());
   }
 
   @EventHandler
   public void join(PlayerJoinEvent event) {
     record(event.getPlayer(), 0);
+    intercept(event.getPlayer());
   }
 
   @EventHandler
   public void chunk(org.bukkit.event.world.ChunkLoadEvent event) {
     for (Entity e : event.getChunk().getEntities()) if (stale.remove(e.getUniqueId())) e.remove();
+    Bukkit.getScheduler()
+        .runTask(
+            plugin,
+            () -> {
+              if (!event.getChunk().isLoaded()) return;
+              boolean restored = false;
+              for (Board board : boards.values()) restored |= board.restore(event.getChunk());
+              if (restored) persistEntities();
+            });
   }
 
   private void refresh() {
@@ -256,7 +402,10 @@ final class AcademyLeaderboards implements Listener, CommandExecutor, TabComplet
 
   @EventHandler
   public void disable(PluginDisableEvent event) {
-    if (event.getPlugin() == plugin) for (Board board : boards.values()) board.remove();
+    if (event.getPlugin() == plugin) {
+      for (Player player : Bukkit.getOnlinePlayers()) removeInterceptor(player);
+      for (Board board : boards.values()) board.remove();
+    }
   }
 
   @Override
@@ -288,8 +437,7 @@ final class AcademyLeaderboards implements Listener, CommandExecutor, TabComplet
           sender.sendMessage("§cLeaderboard não encontrada.");
           return true;
         }
-        for (ArmorStand line : board.selector) line.remove();
-        board.selector.clear();
+        board.removeSelector();
         plugin.getConfig().set("leaderboards." + id + ".selector", null);
         persistEntities();
         sender.sendMessage("§aSeletor removido. A leaderboard foi mantida.");
@@ -395,38 +543,182 @@ final class AcademyLeaderboards implements Listener, CommandExecutor, TabComplet
     return matches;
   }
 
+  private void send(Player player, net.minecraft.server.v1_8_R3.Packet packet) {
+    ((org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer) player)
+        .getHandle()
+        .playerConnection
+        .sendPacket(packet);
+  }
+
+  private final class ClickProxy {
+    final net.minecraft.server.v1_8_R3.EntitySlime entity;
+    final Location at;
+    final Set<UUID> viewers = new HashSet<>();
+
+    ClickProxy(List<ArmorStand> lines) {
+      Location top = lines.get(0).getLocation();
+      at = top.clone();
+      entity =
+          new net.minecraft.server.v1_8_R3.EntitySlime(
+              ((org.bukkit.craftbukkit.v1_8_R3.CraftWorld) top.getWorld()).getHandle());
+      entity.setInvisible(true);
+      update(lines);
+      interactiveIds.add(entity.getId());
+    }
+
+    void update(List<ArmorStand> lines) {
+      Location top = lines.get(0).getLocation();
+      double low = Double.POSITIVE_INFINITY, high = Double.NEGATIVE_INFINITY;
+      int width = 1;
+      for (ArmorStand line : lines) {
+        double y =
+            line.getLocation().getY()
+                + HologramLineHitbox.labelHeight(line.isMarker(), line.isSmall());
+        low = Math.min(low, y - 0.25);
+        high = Math.max(high, y + 0.05);
+        width = Math.max(width, textWidth(line.getCustomName()));
+      }
+      int size =
+          Math.max(1, (int) Math.ceil(Math.max(high - low, width * 0.02666667 + 0.1) / 0.51));
+      double y = (low + high - size * 0.51) / 2;
+      if (entity.getSize() == size && Math.abs(at.getY() - y) < 0.0001) return;
+      at.setY(y);
+      entity.setSize(size);
+      entity.setLocation(at.getX(), at.getY(), at.getZ(), 0, 0);
+      for (UUID id : viewers) {
+        Player player = Bukkit.getPlayer(id);
+        if (player != null && player.isOnline())
+          send(player, new net.minecraft.server.v1_8_R3.PacketPlayOutSpawnEntityLiving(entity));
+      }
+    }
+
+    void sync(Player player) {
+      boolean near =
+          player.getWorld().equals(at.getWorld())
+              && player.getLocation().distanceSquared(at) < 4096;
+      if (near && viewers.add(player.getUniqueId()))
+        send(player, new net.minecraft.server.v1_8_R3.PacketPlayOutSpawnEntityLiving(entity));
+      else if (!near) forget(player);
+    }
+
+    void forget(Player player) {
+      if (viewers.remove(player.getUniqueId()) && player.isOnline())
+        send(player, new net.minecraft.server.v1_8_R3.PacketPlayOutEntityDestroy(entity.getId()));
+    }
+
+    void remove() {
+      interactiveIds.remove(entity.getId());
+      for (Player player : Bukkit.getOnlinePlayers()) forget(player);
+      viewers.clear();
+    }
+  }
+
   private final class Board {
     String type;
+    int page;
+    final Location anchor;
+    Location selectorAnchor;
     final List<ArmorStand> lines = new ArrayList<>();
     final List<ArmorStand> selector = new ArrayList<>();
+    private ClickProxy pageProxy;
+    private ClickProxy selectorProxy;
 
     Board(String type, Location at) {
       this.type = type;
+      anchor = at.clone();
+      spawnLines();
+      render();
+      pageProxy = new ClickProxy(lines);
+    }
+
+    void spawnLines() {
       for (int i = 0; i < 12; i++) {
         ArmorStand line =
-            at.getWorld().spawn(at.clone().subtract(0, i * 0.25, 0), ArmorStand.class);
+            anchor.getWorld().spawn(anchor.clone().subtract(0, i * 0.25, 0), ArmorStand.class);
         line.setVisible(false);
         line.setGravity(false);
         line.setSmall(true);
         line.setMarker(true);
         line.setCustomNameVisible(true);
         lines.add(line);
+        interactiveIds.add(line.getEntityId());
       }
-      render();
+    }
+
+    boolean inChunk(Location at, org.bukkit.Chunk chunk) {
+      return at != null
+          && at.getWorld().equals(chunk.getWorld())
+          && (at.getBlockX() >> 4) == chunk.getX()
+          && (at.getBlockZ() >> 4) == chunk.getZ();
+    }
+
+    void removeReloaded(org.bukkit.Chunk chunk, List<ArmorStand> old) {
+      Set<UUID> ids = new HashSet<>();
+      for (ArmorStand line : old) {
+        ids.add(line.getUniqueId());
+        interactiveIds.remove(line.getEntityId());
+      }
+      for (Entity entity : chunk.getEntities())
+        if (ids.contains(entity.getUniqueId())) entity.remove();
+    }
+
+    boolean restore(org.bukkit.Chunk chunk) {
+      boolean changed = false;
+      if (inChunk(anchor, chunk) && !lines.get(0).isValid()) {
+        removeReloaded(chunk, lines);
+        lines.clear();
+        if (pageProxy != null) pageProxy.remove();
+        pageProxy = null;
+        spawnLines();
+        render();
+        pageProxy = new ClickProxy(lines);
+        changed = true;
+      }
+      if (inChunk(selectorAnchor, chunk) && !selector.isEmpty() && !selector.get(0).isValid()) {
+        Location at = selectorAnchor.clone();
+        removeReloaded(chunk, selector);
+        moveSelector(at);
+        changed = true;
+      }
+      return changed;
+    }
+
+    void sync(Player player) {
+      if (pageProxy != null) pageProxy.sync(player);
+      if (selectorProxy != null) selectorProxy.sync(player);
+    }
+
+    void forget(Player player) {
+      if (pageProxy != null) pageProxy.forget(player);
+      if (selectorProxy != null) selectorProxy.forget(player);
+    }
+
+    void removeSelector() {
+      for (ArmorStand line : selector) {
+        interactiveIds.remove(line.getEntityId());
+        line.remove();
+      }
+      selector.clear();
+      if (selectorProxy != null) selectorProxy.remove();
+      selectorProxy = null;
+      selectorAnchor = null;
     }
 
     void moveSelector(Location at) {
-      for (ArmorStand line : selector) line.remove();
-      selector.clear();
+      removeSelector();
+      selectorAnchor = at.clone();
       for (int i = 0; i < 5; i++) {
         ArmorStand line = at.getWorld().spawn(at.clone().subtract(0, i * 0.3, 0), ArmorStand.class);
         line.setVisible(false);
         line.setGravity(false);
         line.setSmall(true);
         line.setCustomNameVisible(true);
+        line.setMarker(false);
         selector.add(line);
+        interactiveIds.add(line.getEntityId());
       }
       renderSelector();
+      selectorProxy = new ClickProxy(selector);
     }
 
     void renderSelector() {
@@ -440,6 +732,7 @@ final class AcademyLeaderboards implements Listener, CommandExecutor, TabComplet
       for (int i = 0; i < selector.size(); i++)
         if (!text[i].equals(selector.get(i).getCustomName()))
           selector.get(i).setCustomName(text[i]);
+      if (selectorProxy != null) selectorProxy.update(selector);
     }
 
     void render() {
@@ -455,6 +748,7 @@ final class AcademyLeaderboards implements Listener, CommandExecutor, TabComplet
                 ? "§e" + (index + 1) + ". " + rows.get(index)
                 : "§e" + (index + 1) + ". §8Sem jogador...");
       }
+      if (pageProxy != null) pageProxy.update(lines);
     }
 
     void set(int index, String text) {
@@ -464,8 +758,12 @@ final class AcademyLeaderboards implements Listener, CommandExecutor, TabComplet
     }
 
     void remove() {
-      for (ArmorStand line : lines) line.remove();
-      for (ArmorStand line : selector) line.remove();
+      for (ArmorStand line : lines) {
+        interactiveIds.remove(line.getEntityId());
+        line.remove();
+      }
+      removeSelector();
+      if (pageProxy != null) pageProxy.remove();
     }
   }
 }

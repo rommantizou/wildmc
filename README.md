@@ -126,11 +126,18 @@ A party mantém estado de sessão no proxy. Reiniciar o proxy encerra parties e 
 
 - NPCs e menus para modalidades e treinos.
 - Editor de posição dos itens dos kits.
-- Configuração visual do Damage: frequência, nível e recraft.
+- Treino de Damage com entrada por região, frequência, nível, recraft, armadura, drops e Wither definidos pelo NPC.
+- Cura por sopa, recordes pessoais e restauração do inventário ao sair do treino.
 - Estatísticas, comandos de rank e progressão de XP configurável.
 - Leaderboard TOP 100 dividida em dez páginas.
 - Holograma seletor independente para Ranking, Kills e Max. Streak.
 - Bloqueio de dano e clima fixo no mundo do lobby.
+
+Para selecionar o chão do Damage por blocos, use `/wdamage selecionar`. Clique com o botão esquerdo em cada bloco do chão que deve fazer parte da arena; o botão direito remove aquela coluna. Não há preenchimento automático entre os blocos: os recuos e espaços não marcados ficam de fora. As partículas mostram as bordas no nível do chão clicado. `/wdamage selecionar` novamente pausa os cliques, `/wdamage desfazer` remove o último bloco da seleção e `/wdamage limpar` descarta o rascunho. Defina `/wdamage saida` fora da área e use `/wdamage salvar` para ativar. A altura continua configurável e a seleção fica salva após reiniciar.
+
+Para configurar o Damage por contorno, use `/wdamage ponto` em cada canto do contorno, na ordem, e `/wdamage salvar` para fechar a seleção. O polígono respeita recuos e áreas em L ou U. Use `/wdamage desfazer` para retirar o último ponto, `/wdamage limpar` para reiniciar a seleção e `/wdamage visualizar` para conferir o contorno com partículas. Para áreas retangulares, `/wdamage pos1` e `/wdamage pos2` continuam disponíveis. A seleção cobre toda a altura por padrão; `/wdamage altura <min> <max>` limita esse intervalo e `/wdamage altura auto` restaura a altura completa. Defina `/wdamage saida` fora da arena antes de salvar.
+
+A configuração fica em `plugins/wild-academy/damage-arena.yml`. O treino começa automaticamente quando um jogador em sobrevivência entra na região; sair dela ou usar `/wdamage sair` encerra a sessão. Ao morrer, o jogador recebe um efeito de raio, retorna à saída e recupera seus itens anteriores. A morte conta na score, zera a sequência de abates e desconta 2 XP do ranking, permitindo saldo negativo. O chat mostra `Você morreu.` e `-2 XP` em vermelho. Os recordes ficam nos dados compartilhados do jogador.
 
 ### Loja e pagamentos
 
@@ -254,6 +261,7 @@ Não versione tokens, senhas, arquivos de jogadores, logs, mundos ou cópias de 
 | `/loja`, `/shop` | Abrir a loja no Lobby. |
 | `/rank`, `/ranking` | Consultar o rank, XP e posição no Academy. |
 | `/ranklist` | Exibir a lista de ranks do Academy. |
+| `/wdamage sair` | Encerrar o treino de Damage e voltar à saída. |
 | `/party`, `/pc` | Gerenciar a party e conversar com seus membros. |
 
 ### Administração
@@ -265,6 +273,9 @@ Não versione tokens, senhas, arquivos de jogadores, logs, mundos ou cópias de 
 | `/wbuild` | Alternar o modo de construção no Lobby. |
 | `/wnpc set <modalidade>` | Criar um NPC do Lobby. |
 | `/wanpc set <modalidade>` | Criar um NPC do Academy. |
+| `/wdamage selecionar`, `/wdamage ponto`, `/wdamage desfazer`, `/wdamage limpar`, `/wdamage visualizar` | Marcar e conferir o contorno da arena. Requer `wild.academy.damage.admin`. |
+| `/wdamage pos1`, `/wdamage pos2`, `/wdamage altura`, `/wdamage saida`, `/wdamage salvar` | Definir retângulo, altura, saída e salvar a arena de Damage. |
+| `/wdamage info`, `/wdamage remover` | Consultar ou remover a arena de Damage. |
 | `/wnpc remove <id>`, `/wanpc remove <id>` | Remover NPCs por ID. |
 | `/walb set` | Criar a leaderboard. |
 | `/walb set selector` | Posicionar o seletor separado da leaderboard. |
@@ -290,7 +301,7 @@ Compartilhar o banco não substitui o encaminhamento correto de UUIDs pelo proxy
 Esta versão disponibiliza a base da network e as interfaces já reproduzidas. Ainda há trabalho nas partidas e na operação em produção:
 
 - Modos de jogo, arenas, filas e habilidades de kits ainda precisam de implementação e integração.
-- O menu de Damage permite salvar escolhas; o treino completo e seus recordes ainda dependem da modalidade.
+- O Damage funciona no Academy-lobby após configurar a região e a saída; as demais modalidades ainda dependem de seus sistemas de partidas.
 - A ordenação de kits e os menus não representam um sistema completo de compra/desbloqueio de habilidades.
 - A progressão de XP usa limites configuráveis; alguns limites foram adaptados. O ganho por kill é configurável e deve ser revisado antes do uso.
 - As leaderboards consultam os dados disponíveis; o visual completo do rank não foi integrado a todas as linhas dos hologramas.

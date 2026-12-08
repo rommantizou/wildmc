@@ -5,6 +5,8 @@ group = 'br.com.wildmc'
 version = '0.1.0-SNAPSHOT'
 repositories { mavenCentral() }
 dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation files(rootProject.file('libs/spigot-1.8.8.jar'))
     compileOnly files(rootProject.file('libs/spigot-1.8.8.jar'))
     compileOnly project(':wild-core')
 }

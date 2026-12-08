@@ -201,6 +201,9 @@ public final class TagService implements Listener, CommandExecutor {
                   org.bukkit.scoreboard.Team team = board.getTeam(teamName);
                   if (team == null) team = board.registerNewTeam(teamName);
                   if (!team.getPrefix().equals(prefix)) team.setPrefix(prefix);
+                  String suffix =
+                      plugin.services().get(PlayerSuffixService.class).get(player.getUniqueId());
+                  if (!team.getSuffix().equals(suffix)) team.setSuffix(suffix);
                   if (!team.hasEntry(player.getName())) team.addEntry(player.getName());
                 }
               }
@@ -305,11 +308,14 @@ public final class TagService implements Listener, CommandExecutor {
   public void chat(AsyncPlayerChatEvent e) {
     String name =
         chatNames.getOrDefault(e.getPlayer().getUniqueId(), e.getPlayer().getDisplayName());
-    e.setFormat(name.replace("%", "%%") + " §7» §f%2$s");
+    String suffix =
+        plugin.services().get(PlayerSuffixService.class).get(e.getPlayer().getUniqueId());
+    e.setFormat((name + suffix).replace("%", "%%") + " §7» §f%2$s");
   }
 
   @EventHandler
   public void quit(org.bukkit.event.player.PlayerQuitEvent e) {
     chatNames.remove(e.getPlayer().getUniqueId());
+    plugin.services().get(PlayerSuffixService.class).clear(e.getPlayer().getUniqueId());
   }
 }

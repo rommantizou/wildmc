@@ -14,7 +14,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 final class DamageMenus implements Listener {
   private final PlayerDataService shared;
   private final double[] frequencies = {0.1, 0.25, 0.5, 0.75, 1.0, 1.5};
-  private final double[] damages = {1.0, 2.0, 3.0, 3.5, 4.0, 4.5};
+  private final double[] damages = DamageSettings.HEARTS;
   private final String[] levels = {
     "§2Pacífico", "§aFácil", "§eMédio", "§cDifícil", "§5Muito Difícil", "§4Extremo"
   };

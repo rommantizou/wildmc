@@ -44,6 +44,7 @@ final class LobbyNpcs implements Listener, CommandExecutor, PluginMessageListene
     plugin.getCommand("wnpc").setExecutor(this);
     Bukkit.getPluginManager().registerEvents(this, plugin);
     Bukkit.getMessenger().registerOutgoingPluginChannel(plugin, "BungeeCord");
+    Bukkit.getMessenger().registerOutgoingPluginChannel(plugin, "wild:connect");
     Bukkit.getMessenger().registerIncomingPluginChannel(plugin, "BungeeCord", this);
     if (plugin.getConfig().isConfigurationSection("npcs"))
       for (String key : plugin.getConfig().getConfigurationSection("npcs").getKeys(false)) {
@@ -247,8 +248,7 @@ final class LobbyNpcs implements Listener, CommandExecutor, PluginMessageListene
                                     () -> {
                                       if (!player.isOnline()) return;
                                       for (Npc npc : npcs.values()) {
-                                        if (npc.body.getId() != id || !npc.mode.equals("loja"))
-                                          continue;
+                                        if (npc.body.getId() != id) continue;
                                         if (!player.getWorld().equals(npc.at.getWorld())
                                             || player.getLocation().distanceSquared(npc.at) > 36)
                                           return;
@@ -256,7 +256,8 @@ final class LobbyNpcs implements Listener, CommandExecutor, PluginMessageListene
                                         if (now - clicks.getOrDefault(player.getUniqueId(), 0L)
                                             < 500) return;
                                         clicks.put(player.getUniqueId(), now);
-                                        shop.open(player);
+                                        if (npc.mode.equals("loja")) shop.open(player);
+                                        else LobbyNpcs.this.connect(player, npc.mode);
                                         return;
                                       }
                                     });
@@ -277,6 +278,22 @@ final class LobbyNpcs implements Listener, CommandExecutor, PluginMessageListene
                 channel.pipeline().remove("wild_shop_npc");
             });
     clicks.remove(player.getUniqueId());
+  }
+
+  private void connect(Player player, String mode) {
+    String server =
+        plugin
+            .getConfig()
+            .getString("npc-servers." + mode, mode.equals("academy") ? "academy-lobby" : mode);
+    try {
+      ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+      DataOutputStream out = new DataOutputStream(buffer);
+      out.writeUTF(server);
+      player.sendPluginMessage(plugin, "wild:connect", buffer.toByteArray());
+    } catch (IOException ex) {
+      player.sendMessage("§cO servidor " + server + " está desligado.");
+      plugin.getLogger().warning("Falha ao solicitar conexão pelo NPC.");
+    }
   }
 
   @EventHandler

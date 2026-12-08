@@ -47,6 +47,7 @@ public final class WildProxyCore extends Plugin implements Listener {
       LobbyRouting routing = new LobbyRouting(this);
       routing.start();
       new LoginGateway(this, routing).start();
+      new ServerTransfers(this);
       getLogger().info("Wild Proxy Core iniciado.");
     } catch (Exception exception) {
       getLogger()
@@ -68,6 +69,7 @@ public final class WildProxyCore extends Plugin implements Listener {
     getProxy().unregisterChannel("wild:lobby");
     getProxy().unregisterChannel("wild:party");
     getProxy().unregisterChannel("wild:auth");
+    getProxy().unregisterChannel("wild:connect");
     getProxy().getScheduler().cancel(this);
     getProxy().getPluginManager().unregisterListeners(this);
   }

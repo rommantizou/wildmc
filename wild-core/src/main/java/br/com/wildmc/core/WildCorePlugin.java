@@ -56,6 +56,9 @@ public final class WildCorePlugin extends JavaPlugin {
       database.initializeSchema();
       services.register(DatabaseManager.class, database);
       services.register(
+          br.com.wildmc.core.service.PlayerSuffixService.class,
+          new br.com.wildmc.core.service.PlayerSuffixService());
+      services.register(
           br.com.wildmc.core.service.PlayerDataService.class,
           new br.com.wildmc.core.service.PlayerDataService(this));
       new br.com.wildmc.core.service.InitialSkinService(this);

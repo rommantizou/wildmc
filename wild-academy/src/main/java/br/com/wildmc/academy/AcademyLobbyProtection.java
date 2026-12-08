@@ -1,18 +1,24 @@
 package br.com.wildmc.academy;
 
+import java.util.*;
 import org.bukkit.*;
+import org.bukkit.command.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
+import org.bukkit.event.block.*;
 import org.bukkit.event.entity.*;
+import org.bukkit.event.player.*;
 import org.bukkit.event.weather.*;
 import org.bukkit.event.world.WorldLoadEvent;
 
-final class AcademyLobbyProtection implements Listener {
+final class AcademyLobbyProtection implements Listener, CommandExecutor {
   private final WildAcademy plugin;
+  private final Set<UUID> builders = new HashSet<>();
 
   AcademyLobbyProtection(WildAcademy plugin) {
     this.plugin = plugin;
     Bukkit.getPluginManager().registerEvents(this, plugin);
+    plugin.getCommand("wbuild").setExecutor(this);
     for (World world : Bukkit.getWorlds()) clear(world);
     Bukkit.getScheduler()
         .runTaskTimer(
@@ -30,6 +36,58 @@ final class AcademyLobbyProtection implements Listener {
         .equals(plugin.getConfig().getString("spawn.world", Bukkit.getWorlds().get(0).getName()));
   }
 
+  private boolean building(Player player) {
+    return builders.contains(player.getUniqueId()) && player.hasPermission("wild.academy.build");
+  }
+
+  @EventHandler(priority = EventPriority.HIGHEST)
+  public void breakBlock(BlockBreakEvent event) {
+    if (lobby(event.getBlock().getWorld()) && !building(event.getPlayer()))
+      event.setCancelled(true);
+  }
+
+  @EventHandler(priority = EventPriority.HIGHEST)
+  public void placeBlock(BlockPlaceEvent event) {
+    if (lobby(event.getBlock().getWorld()) && !building(event.getPlayer()))
+      event.setCancelled(true);
+  }
+
+  @EventHandler(priority = EventPriority.HIGHEST)
+  public void emptyBucket(PlayerBucketEmptyEvent event) {
+    if (lobby(event.getBlockClicked().getWorld()) && !building(event.getPlayer()))
+      event.setCancelled(true);
+  }
+
+  @EventHandler(priority = EventPriority.HIGHEST)
+  public void fillBucket(PlayerBucketFillEvent event) {
+    if (lobby(event.getBlockClicked().getWorld()) && !building(event.getPlayer()))
+      event.setCancelled(true);
+  }
+
+  @EventHandler
+  public void quit(PlayerQuitEvent event) {
+    builders.remove(event.getPlayer().getUniqueId());
+  }
+
+  @Override
+  public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+    if (!(sender instanceof Player)) {
+      sender.sendMessage("Use dentro do jogo.");
+      return true;
+    }
+    if (!sender.hasPermission("wild.academy.build")) {
+      sender.sendMessage("§cSem permissão.");
+      return true;
+    }
+    Player player = (Player) sender;
+    if (builders.remove(player.getUniqueId())) player.sendMessage("§eModo construção desativado.");
+    else {
+      builders.add(player.getUniqueId());
+      player.sendMessage("§aModo construção ativado.");
+    }
+    return true;
+  }
+
   private void clear(World world) {
     if (!lobby(world)) return;
     world.setStorm(false);
@@ -41,6 +99,7 @@ final class AcademyLobbyProtection implements Listener {
   @EventHandler(priority = EventPriority.HIGHEST)
   public void damage(EntityDamageEvent event) {
     if (event.getEntity() instanceof Player && lobby(event.getEntity().getWorld())) {
+      if (plugin.damageTraining != null && plugin.damageTraining.allowsDamage(event)) return;
       event.setCancelled(true);
       event.getEntity().setFireTicks(0);
     }

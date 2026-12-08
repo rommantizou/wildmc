@@ -34,6 +34,7 @@ final class PlayMenus implements Listener {
                 for (java.util.Map.Entry<Integer, String> target : menu.targets.entrySet()) {
                   ItemStack entry = inv.getItem(target.getKey());
                   if (entry == null) continue;
+                  entry = entry.clone();
                   int value = count(target.getValue());
                   ItemMeta meta = entry.getItemMeta();
                   java.util.List<String> lore = meta.getLore();
@@ -43,8 +44,10 @@ final class PlayMenus implements Listener {
                         lore.set(i, lore.get(i).replaceFirst("\\d+", Integer.toString(value)));
                   meta.setLore(lore);
                   entry.setItemMeta(meta);
-                  ItemStack updated = counter(entry, value);
-                  if (!updated.equals(entry)) inv.setItem(target.getKey(), updated);
+                  ItemStack updated = menu.countItems ? counter(entry, value) : entry.clone();
+                  if (!menu.countItems) updated.setAmount(entry.getAmount());
+                  if (!updated.equals(inv.getItem(target.getKey())))
+                    inv.setItem(target.getKey(), updated);
                 }
               }
             },
@@ -116,7 +119,7 @@ final class PlayMenus implements Listener {
     if (menu.mode.equals("irregular"))
       entry =
           item(icon, 0, "§a" + label, "§7" + count + " jogando agora!", "", "§eClique para jogar!");
-    menu.inventory.setItem(slot, counter(entry, count));
+    menu.inventory.setItem(slot, menu.countItems ? counter(entry, count) : entry);
     menu.targets.put(slot, mode);
   }
 
@@ -173,9 +176,119 @@ final class PlayMenus implements Listener {
             names[i],
             "duels-" + names[i].toLowerCase(java.util.Locale.ROOT),
             true);
-      menu.inventory.setItem(26, item(Material.ARROW, 0, "§aVoltar"));
+      menu.inventory.setItem(26, item(Material.ARROW, 0, "§aPróxima página"));
+    } else if (mode.equals("duels-page-2")) {
+      String[] names = {
+        "Boxing", "Irregular", "Irregular Scrim", "UHC", "Fast Trap", "Bed Fight", "The Bridge"
+      };
+      String[] ids = {
+        "boxing", "irregular", "irregular-scrim", "uhc", "fast-trap", "bed-fight", "the-bridge"
+      };
+      Material[] icons = {
+        Material.DIAMOND_SWORD,
+        Material.STONE_SWORD,
+        Material.ANVIL,
+        Material.GOLDEN_APPLE,
+        Material.COBBLE_WALL,
+        Material.BED,
+        Material.STAINED_CLAY
+      };
+      for (int i = 0; i < names.length; i++) {
+        option(menu, 10 + i, icons[i], names[i], "duels-" + ids[i], true);
+        if (i >= 5) {
+          ItemStack entry = menu.inventory.getItem(10 + i);
+          ItemMeta meta = entry.getItemMeta();
+          meta.setLore(Arrays.asList("§7Nenhuma sala disponível."));
+          entry.setItemMeta(meta);
+          menu.inventory.setItem(10 + i, entry);
+        }
+      }
+      menu.inventory.setItem(18, item(Material.ARROW, 0, "§aPágina anterior"));
     }
     player.openInventory(menu.inventory);
+  }
+
+  private void openDuel(Player player, String id) {
+    String key = id.substring("duels-".length());
+    String label;
+    Material icon;
+    switch (key) {
+      case "gladiator":
+        label = "Gladiator";
+        icon = Material.IRON_FENCE;
+        break;
+      case "digger":
+        label = "Digger";
+        icon = Material.DRAGON_EGG;
+        break;
+      case "simulator":
+        label = "Simulator";
+        icon = Material.WEB;
+        break;
+      case "sopa":
+        label = "Sopa";
+        icon = Material.MUSHROOM_SOUP;
+        break;
+      case "sumo":
+        label = "Sumo";
+        icon = Material.LEASH;
+        break;
+      case "scrim":
+        label = "Scrim";
+        icon = Material.ANVIL;
+        break;
+      case "lava":
+        label = "Lava";
+        icon = Material.LAVA_BUCKET;
+        break;
+      case "boxing":
+        label = "Boxing";
+        icon = Material.DIAMOND_SWORD;
+        break;
+      default:
+        player.sendMessage("§cEsta modalidade ainda não está disponível.");
+        return;
+    }
+    Menu menu = new Menu("play:" + id, "Jogar: " + label);
+    boolean doubles = key.equals("gladiator") || key.equals("simulator") || key.equals("sopa");
+    duelEntry(menu, doubles ? 10 : 13, icon, label + (doubles ? " (Solo)" : ""), id, 1);
+    if (doubles) duelEntry(menu, 11, icon, label + " (Duplas)", id + "-duplas", 2);
+    int editor =
+        key.equals("digger")
+            ? 4
+            : key.equals("scrim")
+                ? 2
+                : key.equals("gladiator") ? 5 : key.equals("simulator") ? 6 : -1;
+    if (editor >= 0) {
+      menu.editor = editor;
+      menu.label = label;
+      menu.inventory.setItem(
+          15,
+          item(
+              Material.ANVIL,
+              0,
+              "§aEditar kit",
+              "§7Edite o formato do inventário",
+              "§7para o modo §a" + label,
+              "",
+              "§eClique para editar!"));
+    }
+    player.openInventory(menu.inventory);
+  }
+
+  private void duelEntry(
+      Menu menu, int slot, Material icon, String label, String target, int amount) {
+    ItemStack entry =
+        item(
+            icon,
+            0,
+            "§a" + label,
+            "§7" + count(target) + " jogando agora!",
+            "",
+            "§eClique para jogar!");
+    entry.setAmount(amount);
+    menu.inventory.setItem(slot, entry);
+    menu.targets.put(slot, target);
   }
 
   @EventHandler
@@ -184,6 +297,28 @@ final class PlayMenus implements Listener {
     event.setCancelled(true);
     Player player = (Player) event.getWhoClicked();
     Menu menu = (Menu) event.getView().getTopInventory().getHolder();
+    int clicked = event.getRawSlot();
+    if (menu.mode.equals("duels") && clicked == 26) {
+      open(player, "duels-page-2");
+      return;
+    }
+    if (menu.mode.equals("duels-page-2") && clicked == 18) {
+      open(player, "duels");
+      return;
+    }
+    if ((menu.mode.equals("duels") || menu.mode.equals("duels-page-2"))
+        && menu.targets.containsKey(clicked)) {
+      openDuel(player, menu.targets.get(clicked));
+      return;
+    }
+    if (menu.mode.startsWith("play:")) {
+      if (clicked == 15 && menu.editor >= 0)
+        plugin.kitMenus.edit(
+            player, menu.editor, false, () -> openDuel(player, menu.mode.substring(5)), menu.label);
+      else if (menu.targets.containsKey(clicked))
+        player.sendMessage("§cEsta modalidade ainda não está disponível.");
+      return;
+    }
     if (!menu.mode.equals("digger")) {
       int slot = event.getRawSlot();
       if (menu.mode.equals("arena-build") && (slot == 12 || slot == 14)) {
@@ -192,7 +327,8 @@ final class PlayMenus implements Listener {
         return;
       }
       if (slot == 26) {
-        if (menu.mode.equals("arena-build")) plugin.kitMenus.edit(player, 0, false);
+        if (menu.mode.equals("arena-build"))
+          plugin.kitMenus.edit(player, 0, false, () -> open(player, "arena-build"), "Arena Build");
         else player.closeInventory();
       } else if (menu.targets.containsKey(slot))
         player.sendMessage("§cEsta modalidade ainda não está disponível.");
@@ -203,7 +339,8 @@ final class PlayMenus implements Listener {
       row.set("digger", !row.getBoolean("digger"));
       shared.put(player.getUniqueId(), "academy-recraft", row);
       openDigger(player);
-    } else if (event.getRawSlot() == 15) plugin.kitMenus.edit(player, 4, false);
+    } else if (event.getRawSlot() == 15)
+      plugin.kitMenus.edit(player, 4, false, () -> openDigger(player), "Digger");
     else if (event.getRawSlot() == 11)
       player.sendMessage("§cA arena de Digger ainda não está disponível.");
   }
@@ -216,6 +353,9 @@ final class PlayMenus implements Listener {
   private static final class Menu implements InventoryHolder {
     final Inventory inventory;
     final String mode;
+    final boolean countItems;
+    int editor = -1;
+    String label;
     final java.util.Map<Integer, String> targets = new java.util.HashMap<>();
 
     Menu() {
@@ -224,6 +364,7 @@ final class PlayMenus implements Listener {
 
     Menu(String mode, String title) {
       this.mode = mode;
+      countItems = !mode.equals("irregular") && !mode.startsWith("play:");
       inventory = Bukkit.createInventory(this, 27, title);
     }
 
