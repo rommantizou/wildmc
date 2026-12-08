@@ -1,15 +1,15 @@
-package br.com.wildmc.academy;
+package br.com.wildmc.platform.entity;
 
-final class HologramLineHitbox {
+public final class TextHitbox {
   private static final double PIXEL = 0.02666667;
 
-  private HologramLineHitbox() {}
+  private TextHitbox() {}
 
-  static double labelHeight(boolean marker, boolean small) {
+  public static double labelHeight(boolean marker, boolean small) {
     return marker ? 0.5 : small ? 0.99375 : 2.475;
   }
 
-  static double intersect(
+  public static double intersect(
       double x,
       double y,
       double z,

@@ -1,14 +1,14 @@
 package br.com.wildmc.academy;
 
+import static br.com.wildmc.platform.menu.MenuItems.item;
+
 import br.com.wildmc.core.WildCorePlugin;
 import br.com.wildmc.core.service.TagService;
-import java.util.Arrays;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.inventory.*;
 import org.bukkit.inventory.*;
-import org.bukkit.inventory.meta.ItemMeta;
 
 final class EventMenus implements Listener {
   private final WildAcademy plugin;
@@ -24,15 +24,6 @@ final class EventMenus implements Listener {
             .services()
             .get(TagService.class);
     return player.hasPermission("wild.academy.events.create") || tags.hasAccess(player, "savage");
-  }
-
-  private ItemStack item(Material type, String name, String... lore) {
-    ItemStack item = new ItemStack(type);
-    ItemMeta meta = item.getItemMeta();
-    meta.setDisplayName(name);
-    if (lore.length > 0) meta.setLore(Arrays.asList(lore));
-    item.setItemMeta(meta);
-    return item;
   }
 
   void open(Player player) {

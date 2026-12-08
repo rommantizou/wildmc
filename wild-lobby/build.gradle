@@ -9,6 +9,7 @@ repositories {
     maven { url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }
 }
 dependencies {
+    compileOnly project(':shared-platform')
     compileOnly 'com.google.zxing:core:3.5.3'
     compileOnly files(rootProject.file('libs/spigot-1.8.8.jar'))
     compileOnly project(':wild-core')

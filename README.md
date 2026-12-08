@@ -31,6 +31,7 @@ Esta é uma versão inicial em desenvolvimento. A presença de um menu, NPC ou p
 - [Configurações e credenciais](#configurações-e-credenciais)
 - [Comandos principais](#comandos-principais)
 - [Dados compartilhados](#dados-compartilhados)
+- [Validação](#validação)
 - [Estado do desenvolvimento](#estado-do-desenvolvimento)
 - [Desenvolvimento e publicação](#desenvolvimento-e-publicação)
 
@@ -47,6 +48,9 @@ flowchart TD
     Academy --> Database
     Shared[Código shared-ui] -. compilado em .-> Lobby
     Shared -. compilado em .-> Academy
+    Platform[shared-platform] -. incluído no Core .-> Login
+    Platform -. incluído no Core .-> Lobby
+    Platform -. incluído no Core .-> Academy
 ```
 
 | Componente | Responsabilidade |
@@ -56,11 +60,12 @@ flowchart TD
 | **wild-login** | Registro e login de contas offline, spawn e restrições durante a autenticação. |
 | **wild-lobby** | Spawn, hotbar, menus, NPCs, scoreboard, visibilidade e proteções do Lobby. |
 | **wild-academy** | Lobby do Academy, menus de treino, editor de kits, estatísticas, XP, ranks e hologramas de leaderboard. |
+| **shared-platform** | Entidades visuais, detecção de cliques, NPCs e apresentação de leaderboards, incluídos no JAR do Core. |
 | **shared-ui** | Implementação única de perfil, skins, seletor de jogos e fly, compilada nos plugins Lobby e Academy. |
 
 O Core é obrigatório nos servidores Spigot. Se o banco não puder ser inicializado, o servidor não continua operando com dados incompletos.
 
-O plugin do proxy é instalado apenas no BungeeCord. O código de `shared-ui` não gera um plugin separado.
+O plugin do proxy é instalado apenas no BungeeCord. Os módulos `shared-ui` e `shared-platform` não exigem um plugin separado.
 
 ## Estrutura do repositório
 
@@ -77,9 +82,15 @@ O plugin do proxy é instalado apenas no BungeeCord. O código de `shared-ui` n�
 │       │   ├── config/        Modelos de configuração por sistema
 │       │   └── resources/     Metadados e recursos do plugin
 │       └── test/             Testes, quando presentes
+├── shared-platform/         Base de entidades incluída no Core
 ├── shared-ui/
 │   └── src/main/java/        Interfaces e comandos compartilhados
 ├── docs/
+│   ├── validation.md
+│   ├── menus.md
+│   ├── entities.md
+│   ├── persistence.md
+│   ├── skins.md
 │   ├── party.md
 │   └── shop.md
 ├── libs/                     Dependências locais; binários ignorados pelo Git
@@ -98,11 +109,13 @@ A estrutura `src` exemplificada no Academy também é usada nos demais módulos,
 
 ### Core e comunicação
 
-- Dados de jogador compartilhados via MySQL.
+- Dados de jogador compartilhados via MySQL, pool de conexões e gravação assíncrona.
+- Confirmação de persistência antes de transferir jogadores entre servidores.
 - Tags selecionáveis no chat com `/tag`.
 - Prioridade visual: **Staff → Criadores → Eventos → VIPs → Membro**.
 - TAB, bossbar, anúncios automáticos e tratamento de comandos.
 - Biblioteca inicial de skins para novas contas offline.
+- Seleção e restauração de skins centralizadas no Core, com a skin inicial separada da personalizada.
 - Serviços de pedidos, pagamentos Pix e entrega de ranks.
 
 ### Proxy e autenticação
@@ -113,6 +126,10 @@ A estrutura `src` exemplificada no Academy também é usada nos demais módulos,
 - Parties com convites, liderança, chat e transferência entre servidores.
 
 A party mantém estado de sessão no proxy. Reiniciar o proxy encerra parties e convites. Consulte [docs/party.md](docs/party.md).
+
+O Core e o proxy precisam estar na mesma versão para a confirmação de gravação durante as transferências. Consulte [docs/persistence.md](docs/persistence.md) para detalhes da fila, atualização e limites.
+
+As tags atualizam os times quando a aparência muda ou uma scoreboard é substituída. Os registros de jogadores que saem são removidos. A separação das skins e a migração do formato anterior estão documentadas em [docs/skins.md](docs/skins.md).
 
 ### Lobby
 
@@ -296,6 +313,10 @@ Os comandos administrativos exigem as permissões declaradas pelos plugins. Os c
 
 Compartilhar o banco não substitui o encaminhamento correto de UUIDs pelo proxy. Permissões externas também não se tornam globais automaticamente apenas porque as tags são compartilhadas.
 
+## Validação
+
+A revisão da base passou por 90 testes automatizados e uma validação de integração com proxy, Login, dois lobbys e Academy usando o mesmo banco isolado. Foram conferidos autenticação, transferências, dados, skins, party, entrega simulada de tags e reinicialização da network. Consulte [o relatório de validação](docs/validation.md) para os resultados e limites do teste.
+
 ## Estado do desenvolvimento
 
 Esta versão disponibiliza a base da network e as interfaces já reproduzidas. Ainda há trabalho nas partidas e na operação em produção:
@@ -312,3 +333,7 @@ A última validação local executou **25 testes automatizados sem falhas**. Iss
 ## Desenvolvimento e publicação
 
 O projeto não tem vínculo oficial declarado com o servidor usado como referência. Este repositório não concede direitos sobre marcas, mapas, skins ou outros materiais de terceiros. Nenhuma licença de uso ou redistribuição do código foi definida nesta publicação.
+
+A base de NPCs, hologramas e leaderboards está descrita em [Entidades compartilhadas](docs/entities.md).
+
+A organização dos menus e a leitura de destinos estão descritas em [Menus e configurações](docs/menus.md).

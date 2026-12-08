@@ -41,6 +41,10 @@ public final class WildCorePlugin extends JavaPlugin {
   private DatabaseManager database;
   private ServiceRegistry services;
   private br.com.wildmc.core.shop.ShopService shop;
+  private br.com.wildmc.core.service.PlayerDataService playerData;
+  private br.com.wildmc.core.service.skin.SkinService skins;
+  private br.com.wildmc.core.service.TagService tags;
+  private br.com.wildmc.platform.entity.SharedEntities entities;
 
   @Override
   public void onLoad() {
@@ -58,10 +62,13 @@ public final class WildCorePlugin extends JavaPlugin {
       services.register(
           br.com.wildmc.core.service.PlayerSuffixService.class,
           new br.com.wildmc.core.service.PlayerSuffixService());
-      services.register(
-          br.com.wildmc.core.service.PlayerDataService.class,
-          new br.com.wildmc.core.service.PlayerDataService(this));
-      new br.com.wildmc.core.service.InitialSkinService(this);
+      playerData = new br.com.wildmc.core.service.PlayerDataService(this);
+      services.register(br.com.wildmc.core.service.PlayerDataService.class, playerData);
+      new br.com.wildmc.core.service.DataTransferListener(this, playerData);
+      skins = new br.com.wildmc.core.service.skin.SkinService(this);
+      services.register(br.com.wildmc.core.service.skin.SkinService.class, skins);
+      entities = new br.com.wildmc.platform.entity.SharedEntities(this);
+      services.register(br.com.wildmc.platform.entity.SharedEntities.class, entities);
       shop = new br.com.wildmc.core.shop.ShopService(this);
       services.register(br.com.wildmc.core.shop.ShopService.class, shop);
       shop.start();
@@ -76,7 +83,7 @@ public final class WildCorePlugin extends JavaPlugin {
           .getPluginManager()
           .registerEvents(new br.com.wildmc.core.listener.CommandErrorListener(commandMap), this);
       services.register(br.com.wildmc.core.service.RankService.class, player -> "§7Membro");
-      br.com.wildmc.core.service.TagService tags = new br.com.wildmc.core.service.TagService(this);
+      tags = new br.com.wildmc.core.service.TagService(this);
       services.register(br.com.wildmc.core.service.TagService.class, tags);
       tags.start();
       Class.forName("org.spigotmc.SpigotConfig").getField("tabComplete").setInt(null, 0);
@@ -96,7 +103,21 @@ public final class WildCorePlugin extends JavaPlugin {
 
   @Override
   public void onDisable() {
+    if (entities != null) entities.close();
+    if (tags != null) tags.close();
+    if (skins != null) skins.close();
     if (shop != null) shop.close();
+    if (playerData != null) {
+      try {
+        playerData.close();
+      } catch (RuntimeException exception) {
+        getLogger()
+            .log(
+                java.util.logging.Level.SEVERE,
+                "Há dados de jogadores que não foram gravados.",
+                exception);
+      }
+    }
     if (database != null) {
       database.close();
     }

@@ -1,7 +1,11 @@
 package br.com.wildmc.academy;
 
+import static br.com.wildmc.platform.menu.MenuItems.counter;
+import static br.com.wildmc.platform.menu.MenuItems.item;
+
 import br.com.wildmc.core.WildCorePlugin;
 import br.com.wildmc.core.service.PlayerDataService;
+import br.com.wildmc.platform.config.ServerDirectory;
 import java.util.Arrays;
 import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -12,12 +16,14 @@ import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
 
 final class PlayMenus implements Listener {
+  private final ServerDirectory servers;
   private final WildAcademy plugin;
   private final PlayerDataService shared;
   private ArenaBuildMenus arenaBuild;
 
   PlayMenus(WildAcademy plugin) {
     this.plugin = plugin;
+    servers = new ServerDirectory(plugin::getConfig);
     shared =
         ((WildCorePlugin) Bukkit.getPluginManager().getPlugin("wild-core"))
             .services()
@@ -55,27 +61,10 @@ final class PlayMenus implements Listener {
             20L);
   }
 
-  private ItemStack counter(ItemStack item, int count) {
-    net.minecraft.server.v1_8_R3.ItemStack handle =
-        org.bukkit.craftbukkit.v1_8_R3.inventory.CraftItemStack.asNMSCopy(item);
-    handle.count = Math.max(0, Math.min(127, count));
-    return org.bukkit.craftbukkit.v1_8_R3.inventory.CraftItemStack.asCraftMirror(handle);
-  }
-
-  private ItemStack item(Material type, int data, String name, String... lore) {
-    ItemStack result = new ItemStack(type, 1, (short) data);
-    ItemMeta meta = result.getItemMeta();
-    meta.setDisplayName(name);
-    meta.setLore(Arrays.asList(lore));
-    result.setItemMeta(meta);
-    return result;
-  }
-
   void openDigger(Player player) {
     Menu menu = new Menu();
     boolean cocoa = shared.get(player.getUniqueId(), "academy-recraft").getBoolean("digger");
-    World world = Bukkit.getWorld(plugin.getConfig().getString("mode-worlds.digger", "digger"));
-    int count = world == null ? 0 : world.getPlayers().size();
+    int count = count("digger");
     ItemStack play =
         counter(item(Material.DRAGON_EGG, 0, "§aJogar", "§e" + count + " jogando"), count);
     menu.targets.put(11, "digger");
@@ -104,8 +93,7 @@ final class PlayMenus implements Listener {
   }
 
   private int count(String mode) {
-    World world = Bukkit.getWorld(plugin.getConfig().getString("mode-worlds." + mode, mode));
-    return world == null ? 0 : world.getPlayers().size();
+    return servers.players(mode, mode);
   }
 
   private void option(Menu menu, int slot, Material icon, String label, String mode, boolean duel) {

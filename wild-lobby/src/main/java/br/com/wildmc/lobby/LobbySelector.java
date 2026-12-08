@@ -1,5 +1,6 @@
 package br.com.wildmc.lobby;
 
+import br.com.wildmc.platform.network.PlayerCountReply;
 import java.io.*;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -94,10 +95,10 @@ final class LobbySelector implements Listener, org.bukkit.plugin.messaging.Plugi
   @Override
   public void onPluginMessageReceived(String channel, Player player, byte[] data) {
     try {
-      DataInputStream in = new DataInputStream(new ByteArrayInputStream(data));
-      if (!in.readUTF().equals("PlayerCount")) return;
-      String server = in.readUTF();
-      int count = in.readInt();
+      PlayerCountReply response = PlayerCountReply.read(data);
+      if (response == null) return;
+      String server = response.server;
+      int count = response.players;
       for (int id = 1; id <= 5; id++)
         if (server.equals(id == 1 ? "lobby" : "lobby-" + id)) counts.put(id, count);
       for (Player viewer : Bukkit.getOnlinePlayers()) {

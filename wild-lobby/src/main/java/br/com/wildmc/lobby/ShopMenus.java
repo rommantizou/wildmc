@@ -1,21 +1,20 @@
 package br.com.wildmc.lobby;
 
+import static br.com.wildmc.platform.menu.MenuItems.item;
+
 import br.com.wildmc.core.WildCorePlugin;
 import br.com.wildmc.core.shop.*;
-import java.awt.image.BufferedImage;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import net.md_5.bungee.api.chat.*;
 import org.bukkit.*;
 import org.bukkit.command.*;
-import org.bukkit.craftbukkit.v1_8_R3.inventory.CraftItemStack;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.*;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.map.*;
 
 final class ShopMenus implements Listener, CommandExecutor {
@@ -24,13 +23,12 @@ final class ShopMenus implements Listener, CommandExecutor {
   private final ShopBooks books;
   private final ShopCouponInput coupons;
   private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
-  private final Map<UUID, BufferedImage> images = new HashMap<>();
-  private final Set<UUID> viewing = new HashSet<>();
-  private MapView map;
+  private final ShopQrDisplay qr;
 
   ShopMenus(WildLobbyPlugin plugin) {
     this.plugin = plugin;
     books = new ShopBooks(plugin);
+    qr = new ShopQrDisplay(plugin);
     coupons = new ShopCouponInput(plugin);
     shop =
         ((WildCorePlugin) Bukkit.getPluginManager().getPlugin("wild-core"))
@@ -63,15 +61,6 @@ final class ShopMenus implements Listener, CommandExecutor {
     public Inventory getInventory() {
       return inventory;
     }
-  }
-
-  private ItemStack item(Material material, int data, String name, String... lore) {
-    ItemStack item = new ItemStack(material, 1, (short) data);
-    ItemMeta meta = item.getItemMeta();
-    meta.setDisplayName(name);
-    meta.setLore(Arrays.asList(lore));
-    item.setItemMeta(meta);
-    return item;
   }
 
   void open(Player player) {
@@ -483,7 +472,7 @@ final class ShopMenus implements Listener, CommandExecutor {
   }
 
   private void payment(Player player, Session session) {
-    showQr(player, session.payment);
+    qr.show(player, session.payment);
     player.sendMessage("§a----------------------------------------");
     player.sendMessage("                §2§lPAGAMENTO");
     player.sendMessage("");
@@ -515,134 +504,18 @@ final class ShopMenus implements Listener, CommandExecutor {
   }
 
   @EventHandler
-  public void paymentApproved(ShopService.PaymentApprovedEvent event) {
-    Player player = Bukkit.getPlayer(event.playerId);
-    if (player != null) restore(player);
-  }
-
-  private void showQr(Player player, ShopService.Payment payment) {
-    try {
-      BufferedImage qr = PaymentQr.render(payment.code, new java.io.File("server-icon.png"));
-      if (map == null) {
-        map = Bukkit.createMap(player.getWorld());
-        for (MapRenderer renderer : new ArrayList<>(map.getRenderers()))
-          map.removeRenderer(renderer);
-        map.addRenderer(
-            new MapRenderer(true) {
-              @Override
-              public void render(MapView view, MapCanvas canvas, Player viewer) {
-                BufferedImage image = images.get(viewer.getUniqueId());
-                if (image != null) canvas.drawImage(0, 0, image);
-              }
-            });
-      }
-      player.closeInventory();
-      restore(player);
-      int slot = 2;
-      ItemStack previous = player.getInventory().getItem(slot);
-      if (previous != null && previous.getType() != Material.AIR) {
-        slot = -1;
-        for (int i = 0; i < 9; i++) {
-          ItemStack current = player.getInventory().getItem(i);
-          if (current == null || current.getType() == Material.AIR) {
-            slot = i;
-            break;
-          }
-        }
-      }
-      if (slot < 0) {
-        player.sendMessage("§cLibere um espaço na hotbar para receber o QR Code.");
-        return;
-      }
-      images.put(player.getUniqueId(), qr);
-      viewing.add(player.getUniqueId());
-      ItemStack item = new ItemStack(Material.MAP, 1, map.getId());
-      net.minecraft.server.v1_8_R3.ItemStack tagged = CraftItemStack.asNMSCopy(item);
-      net.minecraft.server.v1_8_R3.NBTTagCompound tag =
-          tagged.hasTag() ? tagged.getTag() : new net.minecraft.server.v1_8_R3.NBTTagCompound();
-      tag.setBoolean("wildShopQr", true);
-      tagged.setTag(tag);
-      player.getInventory().setItem(slot, CraftItemStack.asCraftMirror(tagged));
-      player.sendMap(map);
-      Bukkit.getScheduler()
-          .runTaskLater(
-              plugin,
-              () -> {
-                if (images.get(player.getUniqueId()) == qr) restore(player);
-              },
-              42000L);
-    } catch (Exception ex) {
-      player.sendMessage("§cNão foi possível exibir o mapa. Use o link do Pix no chat.");
-    }
-  }
-
-  private void restore(Player player) {
-    viewing.remove(player.getUniqueId());
-    images.remove(player.getUniqueId());
-    for (int i = 0; i < player.getInventory().getSize(); i++)
-      if (qrItem(player.getInventory().getItem(i))) player.getInventory().setItem(i, null);
-  }
-
-  private boolean qrItem(ItemStack item) {
-    if (item == null || item.getType() != Material.MAP) return false;
-    net.minecraft.server.v1_8_R3.ItemStack stack = CraftItemStack.asNMSCopy(item);
-    return stack.hasTag() && stack.getTag().getBoolean("wildShopQr");
-  }
-
-  @EventHandler(priority = EventPriority.HIGHEST)
-  public void protectMap(InventoryClickEvent event) {
-    ItemStack hotbar =
-        event.getHotbarButton() >= 0
-            ? event.getWhoClicked().getInventory().getItem(event.getHotbarButton())
-            : null;
-    if (qrItem(event.getCurrentItem()) || qrItem(event.getCursor()) || qrItem(hotbar))
-      event.setCancelled(true);
-  }
-
-  @EventHandler(priority = EventPriority.HIGHEST)
-  public void dropMap(PlayerDropItemEvent event) {
-    if (qrItem(event.getItemDrop().getItemStack())) event.setCancelled(true);
-  }
-
-  @EventHandler
-  public void join(PlayerJoinEvent event) {
-    restore(event.getPlayer());
-  }
-
-  @EventHandler
-  public void death(org.bukkit.event.entity.PlayerDeathEvent event) {
-    event.getDrops().removeIf(this::qrItem);
-    restore(event.getEntity());
-  }
-
-  @EventHandler(priority = EventPriority.HIGHEST)
-  public void frame(PlayerInteractEntityEvent event) {
-    if (qrItem(event.getPlayer().getItemInHand())) event.setCancelled(true);
-  }
-
-  @EventHandler
-  public void world(PlayerChangedWorldEvent event) {
-    restore(event.getPlayer());
-  }
-
-  @EventHandler
   public void quit(PlayerQuitEvent event) {
-    restore(event.getPlayer());
     sessions.remove(event.getPlayer().getUniqueId());
   }
 
   @EventHandler
   public void disable(org.bukkit.event.server.PluginDisableEvent event) {
-    if (event.getPlugin() == plugin) {
-      for (Player player : Bukkit.getOnlinePlayers()) restore(player);
-      sessions.clear();
-    }
+    if (event.getPlugin() == plugin) sessions.clear();
   }
 
   @EventHandler
   public void drag(InventoryDragEvent event) {
-    if (event.getView().getTopInventory().getHolder() instanceof Menu
-        || qrItem(event.getOldCursor())) event.setCancelled(true);
+    if (event.getView().getTopInventory().getHolder() instanceof Menu) event.setCancelled(true);
   }
 
   private String money(BigDecimal amount) {

@@ -60,6 +60,7 @@ public final class ServerTransfers implements Listener {
                 target,
                 (connected, failure) -> {
                   pending.remove(player.getUniqueId());
+                  if (plugin.transferring(player)) return;
                   if (player.isConnected() && (failure != null || !Boolean.TRUE.equals(connected)))
                     offline(player, name);
                 });

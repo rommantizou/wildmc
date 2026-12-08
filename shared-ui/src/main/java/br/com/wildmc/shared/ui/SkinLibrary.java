@@ -1,5 +1,7 @@
 package br.com.wildmc.shared.ui;
 
+import br.com.wildmc.core.service.skin.SkinService;
+import br.com.wildmc.core.service.skin.SkinTexture;
 import com.google.gson.*;
 import com.mojang.authlib.properties.Property;
 import java.io.*;
@@ -11,30 +13,26 @@ import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.entity.Player;
-import org.bukkit.event.*;
-import org.bukkit.event.player.PlayerLoginEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
-final class SkinLibrary implements Listener {
+final class SkinLibrary {
   private final JavaPlugin plugin;
-  private final File file;
-  private final Map<UUID, Property> selected = new ConcurrentHashMap<>();
-  private final Map<UUID, Property> original = new ConcurrentHashMap<>();
-  private final Set<UUID> loading = ConcurrentHashMap.newKeySet();
   private final Map<String, Property> catalog = new ConcurrentHashMap<>();
   private final Map<String, org.bukkit.inventory.ItemStack> heads = new HashMap<>();
   private final File cacheFile;
-  private final br.com.wildmc.core.service.PlayerDataService shared;
+  private final SkinService skins;
 
   SkinLibrary(JavaPlugin plugin) {
     this.plugin = plugin;
-    file = new File(plugin.getDataFolder(), "player-skins.yml");
+    File file = new File(plugin.getDataFolder(), "player-skins.yml");
     cacheFile = new File(plugin.getDataFolder(), "skin-cache.yml");
-    shared =
+    br.com.wildmc.core.service.ServiceRegistry services =
         ((br.com.wildmc.core.WildCorePlugin) Bukkit.getPluginManager().getPlugin("wild-core"))
-            .services()
-            .get(br.com.wildmc.core.service.PlayerDataService.class);
+            .services();
+    br.com.wildmc.core.service.PlayerDataService shared =
+        services.get(br.com.wildmc.core.service.PlayerDataService.class);
     shared.migrate(file, "skin");
+    skins = services.get(SkinService.class);
   }
 
   void start() {
@@ -51,45 +49,6 @@ final class SkinLibrary implements Listener {
       } catch (IOException ex) {
         throw new IllegalStateException("Falha ao ler cache de skins", ex);
       }
-    if (file.exists())
-      try (Reader reader =
-          new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(reader);
-        for (String id : yaml.getKeys(false)) {
-          String value = yaml.getString(id + ".value"),
-              signature = yaml.getString(id + ".signature");
-          if (value != null && signature != null)
-            selected.put(UUID.fromString(id), new Property("textures", value, signature));
-        }
-      } catch (Exception ex) {
-        throw new IllegalStateException("Falha ao ler skins salvas", ex);
-      }
-    Bukkit.getPluginManager().registerEvents(this, plugin);
-    for (Player player : Bukkit.getOnlinePlayers()) remember(player);
-  }
-
-  private void remember(Player player) {
-    Collection<Property> properties =
-        ((CraftPlayer) player).getProfile().getProperties().get("textures");
-    if (!properties.isEmpty()) original.put(player.getUniqueId(), properties.iterator().next());
-  }
-
-  @EventHandler
-  public void login(PlayerLoginEvent e) {
-    remember(e.getPlayer());
-    YamlConfiguration row = shared.get(e.getPlayer().getUniqueId(), "skin");
-    String value = row.getString("value"), signature = row.getString("signature");
-    if (value != null && signature != null)
-      selected.put(e.getPlayer().getUniqueId(), new Property("textures", value, signature));
-    else selected.remove(e.getPlayer().getUniqueId());
-    Property skin = selected.get(e.getPlayer().getUniqueId());
-    if (skin != null) apply(e.getPlayer(), skin);
-  }
-
-  private void apply(Player player, Property skin) {
-    com.mojang.authlib.GameProfile profile = ((CraftPlayer) player).getProfile();
-    profile.getProperties().removeAll("textures");
-    if (skin != null) profile.getProperties().put("textures", skin);
   }
 
   private void refresh(Player player) {
@@ -144,26 +103,6 @@ final class SkinLibrary implements Listener {
     } else {
       player.sendMessage(
           "§eA skin foi atualizada para os outros jogadores. Para atualizar sua visão, reconecte.");
-    }
-  }
-
-  private void save(Player player) throws IOException {
-    YamlConfiguration row = new YamlConfiguration();
-    Property current = selected.get(player.getUniqueId());
-    if (current != null) {
-      row.set("value", current.getValue());
-      row.set("signature", current.getSignature());
-    }
-    shared.put(player.getUniqueId(), "skin", row);
-    YamlConfiguration yaml = new YamlConfiguration();
-    selected.forEach(
-        (id, skin) -> {
-          yaml.set(id + ".value", skin.getValue());
-          yaml.set(id + ".signature", skin.getSignature());
-        });
-    try (Writer writer =
-        new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
-      writer.write(yaml.saveToString());
     }
   }
 
@@ -232,7 +171,6 @@ final class SkinLibrary implements Listener {
                           plugin,
                           () -> {
                             heads.remove(key);
-                            saveCache();
                             refresh.run();
                           });
                 } catch (Exception ex) {
@@ -244,6 +182,7 @@ final class SkinLibrary implements Listener {
                               + "; nova tentativa no proximo inicio.");
                 }
               }
+              saveCache();
             });
   }
 
@@ -275,66 +214,51 @@ final class SkinLibrary implements Listener {
   }
 
   void select(Player player, String name) {
-    UUID uuid = player.getUniqueId();
-    if (!loading.add(uuid)) {
+    if (skins.updating(player)) {
       player.sendMessage("§eAguarde a consulta anterior.");
       return;
     }
+    Property skin = catalog.get(name.toLowerCase(Locale.ROOT));
+    if (skin == null) {
+      player.sendMessage(
+          "§cEssa skin ainda não está disponível no cache. Aguarde o carregamento inicial.");
+      return;
+    }
     player.sendMessage("§eCarregando skin salva...");
-    Bukkit.getScheduler()
-        .runTaskAsynchronously(
-            plugin,
-            () -> {
-              Property result = null;
-              try {
-                result = catalog.get(name.toLowerCase(Locale.ROOT));
-              } catch (Exception ex) {
-                plugin.getLogger().warning("Skin indisponivel para " + name);
-              }
-              final Property skin = result;
-              Bukkit.getScheduler()
-                  .runTask(
-                      plugin,
-                      () -> {
-                        loading.remove(uuid);
-                        Player online = Bukkit.getPlayer(uuid);
-                        if (online == null) return;
-                        if (skin == null) {
-                          online.sendMessage(
-                              "§cEssa skin ainda não está disponível no cache. Aguarde o"
-                                  + " carregamento inicial.");
-                          return;
-                        }
-                        Property previous = selected.put(uuid, skin);
-                        try {
-                          save(online);
-                          apply(online, skin);
-                          refresh(online);
-                          online.sendMessage("§aSkin atualizada!");
-                        } catch (IOException ex) {
-                          if (previous == null) selected.remove(uuid);
-                          else selected.put(uuid, previous);
-                          online.sendMessage("§cNão foi possível salvar a skin.");
-                        }
-                      });
-            });
+    skins
+        .select(player, new SkinTexture(skin.getValue(), skin.getSignature()))
+        .whenComplete((ignored, failure) -> finish(player, failure, "§aSkin atualizada!"));
   }
 
   boolean hasCustomSkin(Player player) {
-    return selected.containsKey(player.getUniqueId());
+    return skins.hasCustomSkin(player);
   }
 
   void restore(Player player) {
     if (!hasCustomSkin(player)) return;
-    Property previous = selected.remove(player.getUniqueId());
-    try {
-      save(player);
-      apply(player, original.get(player.getUniqueId()));
-      refresh(player);
-      player.sendMessage("§aSkin original restaurada!");
-    } catch (IOException ex) {
-      if (previous != null) selected.put(player.getUniqueId(), previous);
-      player.sendMessage("§cNão foi possível restaurar a skin.");
+    if (skins.updating(player)) {
+      player.sendMessage("§eAguarde a consulta anterior.");
+      return;
     }
+    skins
+        .restore(player)
+        .whenComplete((ignored, failure) -> finish(player, failure, "§aSkin original restaurada!"));
+  }
+
+  private void finish(Player player, Throwable failure, String message) {
+    if (!plugin.isEnabled()) return;
+    Runnable complete =
+        () -> {
+          if (!player.isOnline() || Bukkit.getPlayer(player.getUniqueId()) != player) return;
+          if (failure != null) {
+            if (!(failure instanceof java.util.concurrent.CancellationException))
+              player.sendMessage("§cNão foi possível salvar a skin.");
+            return;
+          }
+          refresh(player);
+          player.sendMessage(message);
+        };
+    if (Bukkit.isPrimaryThread()) complete.run();
+    else Bukkit.getScheduler().runTask(plugin, complete);
   }
 }

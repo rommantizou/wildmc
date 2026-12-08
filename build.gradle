@@ -9,7 +9,7 @@ tasks.named('build') {
 tasks.register('releaseJars', Sync) {
     dependsOn tasks.named('build')
     into layout.buildDirectory.dir('release/plugins')
-    subprojects.each { module ->
+    subprojects.findAll { it.name.startsWith('wild-') }.each { module ->
         from(module.layout.buildDirectory.dir('libs')) { include "${module.name}.jar" }
     }
 }
@@ -20,6 +20,7 @@ tasks.register('sourceRelease', Zip) {
     from(rootDir) {
         include '*.gradle', 'gradlew', 'gradlew.bat', '.gitignore', '.env.example', 'README.md'
         include 'docs/**', 'gradle/wrapper/**', 'shared-ui/src/**', 'wild-*/build.gradle', 'wild-*/src/**', 'libs/README.md'
+        include 'shared-platform/build.gradle', 'shared-platform/src/**'
         exclude '**/config.local.yml', '**/shop.local.yml'
     }
 }

@@ -228,6 +228,8 @@ public final class PartyService implements Listener {
         member.connect(
             destination,
             (success, error) -> {
+              if (plugin instanceof WildProxyCore && ((WildProxyCore) plugin).transferring(member))
+                return;
               if (error != null || !Boolean.TRUE.equals(success))
                 tell(member, "§cNão foi possível acompanhar o líder.");
             });

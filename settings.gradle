@@ -4,4 +4,5 @@ include 'wild-lobby'
 include 'wild-proxy-core'
 include 'wild-login'
 include 'wild-academy'
+include 'shared-platform'
 

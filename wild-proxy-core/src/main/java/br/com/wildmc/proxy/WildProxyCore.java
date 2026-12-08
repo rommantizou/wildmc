@@ -19,6 +19,11 @@ import net.md_5.bungee.event.EventPriority;
 public final class WildProxyCore extends Plugin implements Listener {
   private boolean enabled;
   private String motd;
+  private DataHandoff handoff;
+
+  boolean transferring(net.md_5.bungee.api.connection.ProxiedPlayer player) {
+    return handoff != null && handoff.pending(player);
+  }
 
   @Override
   public void onEnable() {
@@ -48,6 +53,8 @@ public final class WildProxyCore extends Plugin implements Listener {
       routing.start();
       new LoginGateway(this, routing).start();
       new ServerTransfers(this);
+      handoff = new DataHandoff(this);
+      handoff.start();
       getLogger().info("Wild Proxy Core iniciado.");
     } catch (Exception exception) {
       getLogger()
@@ -70,6 +77,7 @@ public final class WildProxyCore extends Plugin implements Listener {
     getProxy().unregisterChannel("wild:party");
     getProxy().unregisterChannel("wild:auth");
     getProxy().unregisterChannel("wild:connect");
+    getProxy().unregisterChannel("wild:data");
     getProxy().getScheduler().cancel(this);
     getProxy().getPluginManager().unregisterListeners(this);
   }
@@ -110,6 +118,7 @@ public final class WildProxyCore extends Plugin implements Listener {
                 target,
                 (connected, failure) -> {
                   pending.remove(player.getUniqueId());
+                  if (transferring(player)) return;
                   if (player.isConnected() && (failure != null || !Boolean.TRUE.equals(connected)))
                     offline(player);
                 });

@@ -6,3 +6,4 @@ database:
   password: ''
   use-ssl: false
   auto-reconnect: true
+  pool-size: 8

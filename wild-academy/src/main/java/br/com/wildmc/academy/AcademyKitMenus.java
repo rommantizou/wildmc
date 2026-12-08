@@ -1,5 +1,7 @@
 package br.com.wildmc.academy;
 
+import static br.com.wildmc.platform.menu.MenuItems.item;
+
 import java.io.*;
 import java.util.*;
 import org.bukkit.*;
@@ -10,7 +12,6 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.*;
-import org.bukkit.inventory.meta.ItemMeta;
 
 public final class AcademyKitMenus implements Listener {
   private final WildAcademy plugin;
@@ -125,15 +126,6 @@ public final class AcademyKitMenus implements Listener {
 
   void start() {
     Bukkit.getPluginManager().registerEvents(this, plugin);
-  }
-
-  private ItemStack item(Material type, int amount, int data, String name, String... lore) {
-    ItemStack item = new ItemStack(type, amount, (short) data);
-    ItemMeta meta = item.getItemMeta();
-    meta.setDisplayName(name);
-    if (lore.length > 0) meta.setLore(Arrays.asList(lore));
-    item.setItemMeta(meta);
-    return item;
   }
 
   private void modeMenu(Player player, boolean challenge) {
@@ -438,11 +430,20 @@ public final class AcademyKitMenus implements Listener {
           YamlConfiguration row = shared.get(player.getUniqueId(), "kit-layouts");
           row.set(Integer.toString(menu.mode), saved);
           row.set("layout-version." + menu.mode, 2);
-          shared.put(player.getUniqueId(), "kit-layouts", row);
-          layouts.save(file);
-          player.sendMessage("§aFormato do inventário salvo!");
-          menu.back.run();
-        } catch (IOException ex) {
+          shared
+              .save(player.getUniqueId(), "kit-layouts", row)
+              .thenRun(
+                  () ->
+                      Bukkit.getScheduler()
+                          .runTask(
+                              plugin,
+                              () -> {
+                                if (!player.isOnline()) return;
+                                player.sendMessage("§aFormato do inventário salvo!");
+                                if (player.getOpenInventory().getTopInventory() == menu.inventory)
+                                  menu.back.run();
+                              }));
+        } catch (IllegalStateException ex) {
           layouts.set(key, previous);
           player.sendMessage("§cNão foi possível salvar o formato.");
         }

@@ -1,18 +1,24 @@
 package br.com.wildmc.core.service;
 
 import br.com.wildmc.core.WildCorePlugin;
+import br.com.wildmc.core.database.PlayerDataRepository;
+import br.com.wildmc.core.database.PlayerDataStore;
 import java.io.*;
 import java.sql.*;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.*;
 import org.bukkit.event.player.*;
 
-public final class PlayerDataService implements Listener {
+public final class PlayerDataService implements Listener, AutoCloseable {
   private final WildCorePlugin plugin;
-  private final Map<UUID, Map<String, String>> cache = new ConcurrentHashMap<>();
+  private final PlayerDataStore store;
+  private final List<Function<org.bukkit.entity.Player, CompletableFuture<Void>>> transferHooks =
+      new ArrayList<>();
 
   public PlayerDataService(WildCorePlugin plugin) throws SQLException {
     this.plugin = plugin;
@@ -21,31 +27,34 @@ public final class PlayerDataService implements Listener {
       sql.executeUpdate(
           "CREATE TABLE IF NOT EXISTS wild_player_data (player_uuid VARCHAR(36) NOT NULL, namespace"
               + " VARCHAR(32) NOT NULL, payload MEDIUMTEXT NOT NULL, PRIMARY"
-              + " KEY(player_uuid,namespace)) CHARACTER SET utf8mb4");
+              + " KEY(player_uuid,namespace)) ENGINE=InnoDB CHARACTER SET utf8mb4");
     }
+    store =
+        new PlayerDataStore(
+            new PlayerDataRepository(plugin.database()::openConnection),
+            (id, exception) -> {
+              plugin
+                  .getLogger()
+                  .log(java.util.logging.Level.SEVERE, "Falha ao salvar dados de " + id, exception);
+              if (plugin.isEnabled())
+                Bukkit.getScheduler()
+                    .runTask(
+                        plugin,
+                        () -> {
+                          org.bukkit.entity.Player player = Bukkit.getPlayer(id);
+                          if (player != null)
+                            player.kickPlayer("§cNão foi possível salvar seus dados. Reconecte.");
+                        });
+            });
+    for (org.bukkit.entity.Player player : Bukkit.getOnlinePlayers())
+      store.load(player.getUniqueId()).join();
     Bukkit.getPluginManager().registerEvents(this, plugin);
-  }
-
-  private Map<String, String> read(UUID id) {
-    Map<String, String> rows = new ConcurrentHashMap<>();
-    try (Connection db = plugin.database().openConnection();
-        PreparedStatement q =
-            db.prepareStatement(
-                "SELECT namespace,payload FROM wild_player_data WHERE player_uuid=?")) {
-      q.setString(1, id.toString());
-      try (ResultSet rs = q.executeQuery()) {
-        while (rs.next()) rows.put(rs.getString(1), rs.getString(2));
-      }
-    } catch (SQLException ex) {
-      throw new IllegalStateException("Falha ao carregar dados compartilhados", ex);
-    }
-    return rows;
   }
 
   @EventHandler(priority = EventPriority.LOWEST)
   public void login(AsyncPlayerPreLoginEvent event) {
     try {
-      cache.put(event.getUniqueId(), read(event.getUniqueId()));
+      store.load(event.getUniqueId()).join();
     } catch (RuntimeException ex) {
       event.disallow(
           AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
@@ -53,38 +62,82 @@ public final class PlayerDataService implements Listener {
     }
   }
 
-  @EventHandler
+  @EventHandler(priority = EventPriority.MONITOR)
+  public void rejected(AsyncPlayerPreLoginEvent event) {
+    if (event.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED)
+      store.evict(event.getUniqueId());
+  }
+
+  @EventHandler(priority = EventPriority.MONITOR)
+  public void rejected(PlayerLoginEvent event) {
+    if (event.getResult() != PlayerLoginEvent.Result.ALLOWED)
+      store.evict(event.getPlayer().getUniqueId());
+  }
+
+  @EventHandler(priority = EventPriority.MONITOR)
   public void quit(PlayerQuitEvent event) {
-    cache.remove(event.getPlayer().getUniqueId());
+    store.evict(event.getPlayer().getUniqueId());
   }
 
   public YamlConfiguration get(UUID id, String namespace) {
-    String payload = cache.computeIfAbsent(id, this::read).get(namespace);
-    YamlConfiguration yaml = new YamlConfiguration();
-    if (payload != null)
-      try {
-        yaml.loadFromString(payload);
-      } catch (Exception ex) {
-        throw new IllegalStateException("Dados compartilhados inválidos", ex);
-      }
-    return yaml;
+    return store.get(id, namespace);
   }
 
   public void put(UUID id, String namespace, YamlConfiguration yaml) {
+    save(id, namespace, yaml);
+  }
+
+  public CompletableFuture<Void> save(UUID id, String namespace, YamlConfiguration yaml) {
     String payload = yaml.saveToString();
-    try (Connection db = plugin.database().openConnection();
-        PreparedStatement q =
-            db.prepareStatement(
-                "INSERT INTO wild_player_data (player_uuid,namespace,payload) VALUES (?,?,?) ON"
-                    + " DUPLICATE KEY UPDATE payload=VALUES(payload)")) {
-      q.setString(1, id.toString());
-      q.setString(2, namespace);
-      q.setString(3, payload);
-      q.executeUpdate();
-      cache.computeIfAbsent(id, k -> new ConcurrentHashMap<>()).put(namespace, payload);
-    } catch (SQLException ex) {
-      throw new IllegalStateException("Falha ao salvar dados compartilhados", ex);
-    }
+    return update(
+        id,
+        namespace,
+        data -> {
+          for (String key : new ArrayList<>(data.getKeys(false))) data.set(key, null);
+          YamlConfiguration replacement = PlayerDataRepository.decode(payload);
+          for (Map.Entry<String, Object> entry : replacement.getValues(true).entrySet())
+            if (!(entry.getValue() instanceof org.bukkit.configuration.ConfigurationSection))
+              data.set(entry.getKey(), entry.getValue());
+        });
+  }
+
+  public CompletableFuture<Void> update(
+      UUID id, String namespace, Consumer<YamlConfiguration> change) {
+    return store.update(id, namespace, change);
+  }
+
+  public CompletableFuture<Void> set(UUID id, String namespace, String path, Object value) {
+    YamlConfiguration snapshot = new YamlConfiguration();
+    snapshot.set("value", value);
+    String encoded = snapshot.saveToString();
+    return update(
+        id, namespace, data -> data.set(path, PlayerDataRepository.decode(encoded).get("value")));
+  }
+
+  public CompletableFuture<Void> flush() {
+    return store.flush();
+  }
+
+  public Runnable onTransfer(Function<org.bukkit.entity.Player, CompletableFuture<Void>> hook) {
+    transferHooks.add(hook);
+    return () -> transferHooks.remove(hook);
+  }
+
+  public CompletableFuture<Void> prepareTransfer(org.bukkit.entity.Player player) {
+    List<CompletableFuture<Void>> tasks = new ArrayList<>();
+    for (Function<org.bukkit.entity.Player, CompletableFuture<Void>> hook :
+        new ArrayList<>(transferHooks)) tasks.add(hook.apply(player));
+    return CompletableFuture.allOf(tasks.toArray(new CompletableFuture<?>[0]))
+        .thenCompose(ignored -> store.flush(player.getUniqueId()));
+  }
+
+  public CompletableFuture<Map<String, Long>> academyStatsAsync(UUID id) {
+    return store.submit(() -> academyStats(id));
+  }
+
+  @Override
+  public void close() {
+    store.close();
   }
 
   public void migrate(File file, String namespace) {
@@ -116,7 +169,6 @@ public final class PlayerDataService implements Listener {
         q.addBatch();
       }
       q.executeBatch();
-      cache.clear();
     } catch (SQLException ex) {
       throw new IllegalStateException("Falha ao migrar dados locais", ex);
     }

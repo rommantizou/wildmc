@@ -1,5 +1,9 @@
 package br.com.wildmc.shared.ui;
 
+import static br.com.wildmc.platform.menu.MenuItems.item;
+
+import br.com.wildmc.platform.config.ServerDirectory;
+import br.com.wildmc.platform.network.PlayerCountReply;
 import java.io.*;
 import java.util.*;
 import org.bukkit.*;
@@ -9,11 +13,11 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.*;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 
 public final class GameSelector implements Listener, PluginMessageListener {
+  private final ServerDirectory servers;
   private final JavaPlugin plugin;
   private final Map<String, Integer> counts = new HashMap<>();
   private final String[] modes = {"academy", "hg", "duels", "walls", "party"};
@@ -39,6 +43,7 @@ public final class GameSelector implements Listener, PluginMessageListener {
 
   public GameSelector(JavaPlugin plugin) {
     this.plugin = plugin;
+    servers = new ServerDirectory(plugin::getConfig);
   }
 
   public void start() {
@@ -59,9 +64,7 @@ public final class GameSelector implements Listener, PluginMessageListener {
   }
 
   private String server(String mode) {
-    return plugin
-        .getConfig()
-        .getString("game-servers." + mode, mode.equals("academy") ? "academy-lobby" : mode);
+    return servers.gameServer(mode);
   }
 
   private void message(Player player, String sub, String argument) {
@@ -82,15 +85,6 @@ public final class GameSelector implements Listener, PluginMessageListener {
     public Inventory getInventory() {
       return inventory;
     }
-  }
-
-  private ItemStack item(Material type, String name, List<String> lore) {
-    ItemStack item = new ItemStack(type);
-    ItemMeta meta = item.getItemMeta();
-    meta.setDisplayName(name);
-    meta.setLore(lore);
-    item.setItemMeta(meta);
-    return item;
   }
 
   private void fill(Menu menu) {
@@ -185,10 +179,10 @@ public final class GameSelector implements Listener, PluginMessageListener {
   @Override
   public void onPluginMessageReceived(String channel, Player player, byte[] data) {
     try {
-      DataInputStream in = new DataInputStream(new ByteArrayInputStream(data));
-      if (!in.readUTF().equals("PlayerCount")) return;
-      String name = in.readUTF();
-      int count = in.readInt();
+      PlayerCountReply response = PlayerCountReply.read(data);
+      if (response == null) return;
+      String name = response.server;
+      int count = response.players;
       for (String mode : modes) if (server(mode).equals(name)) counts.put(mode, count);
       for (Player viewer : Bukkit.getOnlinePlayers()) {
         InventoryHolder holder = viewer.getOpenInventory().getTopInventory().getHolder();

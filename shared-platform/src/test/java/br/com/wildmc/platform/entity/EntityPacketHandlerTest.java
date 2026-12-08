@@ -1,4 +1,4 @@
-package br.com.wildmc.academy;
+package br.com.wildmc.platform.entity;
 
 import static org.junit.Assert.*;
 
@@ -10,7 +10,7 @@ import net.minecraft.server.v1_8_R3.PacketDataSerializer;
 import net.minecraft.server.v1_8_R3.PacketPlayInUseEntity;
 import org.junit.Test;
 
-public class HologramPacketHandlerTest {
+public class EntityPacketHandlerTest {
   private PacketPlayInUseEntity packet(int id, int action) throws Exception {
     PacketDataSerializer bytes = new PacketDataSerializer(Unpooled.buffer());
     bytes.b(id);
@@ -30,7 +30,7 @@ public class HologramPacketHandlerTest {
   public void leftAndBothRightClickPacketsReachTheActionBeforeVanilla() throws Exception {
     List<Integer> clicks = new ArrayList<>();
     EmbeddedChannel channel =
-        new EmbeddedChannel(new HologramPacketHandler(id -> id == 91, clicks::add));
+        new EmbeddedChannel(new EntityPacketHandler(id -> id == 91, clicks::add));
     try {
       for (int action = 0; action < 3; action++)
         assertFalse(channel.writeInbound(packet(91, action)));
@@ -44,7 +44,7 @@ public class HologramPacketHandlerTest {
   @Test
   public void unrelatedNpcAndOtherPacketsContinueUnchanged() throws Exception {
     EmbeddedChannel channel =
-        new EmbeddedChannel(new HologramPacketHandler(id -> id == 91, id -> fail()));
+        new EmbeddedChannel(new EntityPacketHandler(id -> id == 91, id -> fail()));
     try {
       Object npc = packet(92, 1);
       assertTrue(channel.writeInbound(npc));

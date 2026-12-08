@@ -59,4 +59,15 @@ public class PaymentRulesTest {
   public void rejectsMalformedResponse() {
     assertFalse(accepts(new JsonObject()));
   }
+
+  @Test
+  public void testDeliveryIsDisabledUnlessExplicitlyEnabled() {
+    JsonObject payment = payment();
+    assertTrue(PaymentRules.allowDelivery(payment, false));
+    payment.addProperty("live_mode", false);
+    assertFalse(PaymentRules.allowDelivery(payment, false));
+    assertTrue(PaymentRules.allowDelivery(payment, true));
+    payment.remove("live_mode");
+    assertFalse(PaymentRules.allowDelivery(payment, false));
+  }
 }

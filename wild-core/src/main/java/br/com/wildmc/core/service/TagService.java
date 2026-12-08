@@ -2,7 +2,6 @@ package br.com.wildmc.core.service;
 
 import br.com.wildmc.core.WildCorePlugin;
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.*;
@@ -10,12 +9,15 @@ import org.bukkit.command.*;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
-import org.bukkit.event.player.AsyncPlayerChatEvent;
+import org.bukkit.event.player.*;
+import org.bukkit.scoreboard.Scoreboard;
 
-public final class TagService implements Listener, CommandExecutor {
+public final class TagService implements Listener, CommandExecutor, AutoCloseable {
   private final WildCorePlugin plugin;
-  private final Map<UUID, String> selected = new ConcurrentHashMap<>();
-  private final Map<UUID, String> savageColors = new ConcurrentHashMap<>();
+  private final Map<UUID, Choice> choices = new HashMap<>();
+  private final Map<UUID, Appearance> appearances = new LinkedHashMap<>();
+  private final Map<UUID, Scoreboard> viewerBoards = new HashMap<>();
+  private final Set<Scoreboard> knownBoards = Collections.newSetFromMap(new WeakHashMap<>());
   private final Map<UUID, String> chatNames = new ConcurrentHashMap<>();
   private final String[] ids = {
     "admin",
@@ -73,43 +75,65 @@ public final class TagService implements Listener, CommandExecutor {
     "§e§lNATIVE",
     "§a§lVIP"
   };
-  private final File file;
   private final PlayerDataService shared;
+
+  private static final class Choice {
+    final String id, color;
+
+    Choice(String id, String color) {
+      this.id = id;
+      this.color = color != null && color.matches("[0-9a-f]") ? color : "2";
+    }
+  }
+
+  private static final class Appearance {
+    final UUID id;
+    final String entry, prefix, suffix;
+    final int priority;
+
+    Appearance(UUID id, String entry, String prefix, String suffix, int priority) {
+      this.id = id;
+      this.entry = entry;
+      this.prefix = prefix;
+      this.suffix = suffix;
+      this.priority = priority;
+    }
+
+    boolean same(Appearance other) {
+      return other != null
+          && entry.equals(other.entry)
+          && prefix.equals(other.prefix)
+          && suffix.equals(other.suffix)
+          && priority == other.priority;
+    }
+
+    void apply(Scoreboard board) {
+      PlayerTeams.sync(board, id, entry, priority, prefix, suffix);
+    }
+  }
 
   public TagService(WildCorePlugin plugin) throws Exception {
     this.plugin = plugin;
     shared = plugin.services().get(PlayerDataService.class);
     shared.migrate(new File(plugin.getDataFolder(), "tags.yml"), "tag");
     shared.migrate(new File(plugin.getDataFolder(), "savage-colors.yml"), "savage-color");
-    file = new File(plugin.getDataFolder(), "tags.yml");
-    File colorsFile = new File(plugin.getDataFolder(), "savage-colors.yml");
-    if (colorsFile.exists())
-      try (Reader reader =
-          new InputStreamReader(new FileInputStream(colorsFile), StandardCharsets.UTF_8)) {
-        YamlConfiguration colors = YamlConfiguration.loadConfiguration(reader);
-        for (String key : colors.getKeys(false))
-          savageColors.put(UUID.fromString(key), colors.getString(key));
-      }
-    if (file.exists())
-      try (Reader reader =
-          new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
-        YamlConfiguration data = YamlConfiguration.loadConfiguration(reader);
-        for (String key : data.getKeys(false))
-          selected.put(UUID.fromString(key), data.getString(key));
-      }
+  }
+
+  private Choice choice(Player player) {
+    return choices.computeIfAbsent(
+        player.getUniqueId(),
+        id ->
+            new Choice(
+                shared.get(id, "tag").getString("value"),
+                shared.get(id, "savage-color").getString("value", "2")));
   }
 
   public String display(Player player) {
-    String id = shared.get(player.getUniqueId(), "tag").getString("value");
-    if (id == null) selected.remove(player.getUniqueId());
-    else selected.put(player.getUniqueId(), id);
-    savageColors.put(
-        player.getUniqueId(),
-        shared.get(player.getUniqueId(), "savage-color").getString("value", "2"));
+    Choice choice = choice(player);
+    String id = choice.id;
     for (int i = 0; i < ids.length; i++)
       if (ids[i].equals(id) && hasAccess(player, id)) {
-        if (id.equals("savage"))
-          return "§" + savageColors.getOrDefault(player.getUniqueId(), "2") + "§lSAVAGE";
+        if (id.equals("savage")) return "§" + choice.color + "§lSAVAGE";
         return labels[i];
       }
     return "";
@@ -143,20 +167,11 @@ public final class TagService implements Listener, CommandExecutor {
 
   public void setSavageColor(Player player, String color) {
     if (!hasAccess(player, "savage") || !color.matches("[0-9a-f]")) return;
-    savageColors.put(player.getUniqueId(), color);
     YamlConfiguration sharedColor = new YamlConfiguration();
     sharedColor.set("value", color);
     shared.put(player.getUniqueId(), "savage-color", sharedColor);
-    YamlConfiguration data = new YamlConfiguration();
-    savageColors.forEach((id, value) -> data.set(id.toString(), value));
-    try (Writer writer =
-        new OutputStreamWriter(
-            new FileOutputStream(new File(plugin.getDataFolder(), "savage-colors.yml")),
-            StandardCharsets.UTF_8)) {
-      writer.write(data.saveToString());
-    } catch (IOException exception) {
-      throw new IllegalStateException("Falha ao salvar cor Savage", exception);
-    }
+    choices.put(player.getUniqueId(), new Choice(choice(player).id, color));
+    refresh();
   }
 
   public String prefix(Player player) {
@@ -167,58 +182,56 @@ public final class TagService implements Listener, CommandExecutor {
   public void start() {
     plugin.getCommand("tag").setExecutor(this);
     Bukkit.getPluginManager().registerEvents(this, plugin);
-    Bukkit.getScheduler()
-        .runTaskTimer(
-            plugin,
-            () -> {
-              for (Player player : Bukkit.getOnlinePlayers()) {
-                String prefix = prefix(player);
-                String name = prefix + player.getName();
-                if (!name.equals(player.getDisplayName())) player.setDisplayName(name);
-                chatNames.put(player.getUniqueId(), name);
-                int priority = ids.length;
-                String active = selected.get(player.getUniqueId());
-                for (int i = 0; i < ids.length; i++) {
-                  if (ids[i].equals(active) && hasAccess(player, active)) {
-                    priority = i;
-                    break;
-                  }
-                }
-                for (Player viewer : Bukkit.getOnlinePlayers()) {
-                  org.bukkit.scoreboard.Scoreboard board = viewer.getScoreboard();
-                  String teamName =
-                      "wt"
-                          + String.format(java.util.Locale.ROOT, "%03d", priority)
-                          + player.getUniqueId().toString().replace("-", "").substring(0, 11);
-                  for (org.bukkit.scoreboard.Team previous : new HashSet<>(board.getTeams())) {
-                    if (previous.getName().startsWith("wt")
-                        && !previous.getName().equals(teamName)
-                        && previous.hasEntry(player.getName())) {
-                      previous.removeEntry(player.getName());
-                      if (previous.getEntries().isEmpty()) previous.unregister();
-                    }
-                  }
-                  org.bukkit.scoreboard.Team team = board.getTeam(teamName);
-                  if (team == null) team = board.registerNewTeam(teamName);
-                  if (!team.getPrefix().equals(prefix)) team.setPrefix(prefix);
-                  String suffix =
-                      plugin.services().get(PlayerSuffixService.class).get(player.getUniqueId());
-                  if (!team.getSuffix().equals(suffix)) team.setSuffix(suffix);
-                  if (!team.hasEntry(player.getName())) team.addEntry(player.getName());
-                }
-              }
-            },
-            1L,
-            20L);
+    Bukkit.getScheduler().runTaskTimer(plugin, this::refresh, 1L, 20L);
   }
 
-  private void save() throws IOException {
-    YamlConfiguration data = new YamlConfiguration();
-    selected.forEach((id, tag) -> data.set(id.toString(), tag));
-    try (Writer writer =
-        new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
-      writer.write(data.saveToString());
+  private void refresh() {
+    Set<Scoreboard> activeBoards = new HashSet<>(), newBoards = new HashSet<>();
+    List<Appearance> changed = new ArrayList<>();
+    PlayerSuffixService suffixes = plugin.services().get(PlayerSuffixService.class);
+    for (Player player : Bukkit.getOnlinePlayers()) {
+      String prefix = prefix(player);
+      int priority = ids.length;
+      String active = choice(player).id;
+      for (int i = 0; i < ids.length; i++) {
+        if (ids[i].equals(active) && hasAccess(player, active)) {
+          priority = i;
+          break;
+        }
+      }
+      Appearance appearance =
+          new Appearance(
+              player.getUniqueId(),
+              player.getName(),
+              prefix,
+              suffixes.get(player.getUniqueId()),
+              priority);
+      if (!appearance.same(appearances.get(player.getUniqueId()))) {
+        appearances.put(player.getUniqueId(), appearance);
+        changed.add(appearance);
+        String name = prefix + player.getName();
+        if (!name.equals(player.getDisplayName())) player.setDisplayName(name);
+        chatNames.put(player.getUniqueId(), name);
+      }
+      Scoreboard board = player.getScoreboard();
+      activeBoards.add(board);
+      knownBoards.add(board);
+      if (viewerBoards.put(player.getUniqueId(), board) != board) newBoards.add(board);
     }
+    for (Scoreboard board : activeBoards) {
+      Collection<Appearance> updates = newBoards.contains(board) ? appearances.values() : changed;
+      for (Appearance appearance : updates) appearance.apply(board);
+    }
+  }
+
+  @EventHandler(priority = EventPriority.MONITOR)
+  public void join(PlayerJoinEvent event) {
+    Bukkit.getScheduler()
+        .runTask(
+            plugin,
+            () -> {
+              if (event.getPlayer().isOnline()) refresh();
+            });
   }
 
   private void choose(Player player, String id) {
@@ -227,22 +240,17 @@ public final class TagService implements Listener, CommandExecutor {
       player.sendMessage("§cVoce nao tem acesso a essa tag.");
       return;
     }
-    String previous = selected.get(player.getUniqueId());
-    if (id.equals("off")) selected.remove(player.getUniqueId());
-    else selected.put(player.getUniqueId(), id);
+    Choice previous = choice(player);
     try {
       YamlConfiguration chosen = new YamlConfiguration();
       if (!id.equals("off")) chosen.set("value", id);
       shared.put(player.getUniqueId(), "tag", chosen);
-      save();
-    } catch (IOException exception) {
-      if (previous == null) selected.remove(player.getUniqueId());
-      else selected.put(player.getUniqueId(), previous);
+      choices.put(player.getUniqueId(), new Choice(id.equals("off") ? null : id, previous.color));
+    } catch (IllegalStateException exception) {
       player.sendMessage("§cNao foi possivel salvar sua tag.");
       return;
     }
-    player.setDisplayName(prefix(player) + player.getName());
-    chatNames.put(player.getUniqueId(), prefix(player) + player.getName());
+    refresh();
     player.sendMessage("§aTag selecionada: " + (id.equals("off") ? "§7Membro" : display(player)));
   }
 
@@ -315,7 +323,24 @@ public final class TagService implements Listener, CommandExecutor {
 
   @EventHandler
   public void quit(org.bukkit.event.player.PlayerQuitEvent e) {
+    choices.remove(e.getPlayer().getUniqueId());
+    appearances.remove(e.getPlayer().getUniqueId());
+    viewerBoards.remove(e.getPlayer().getUniqueId());
+    for (Scoreboard board : new ArrayList<>(knownBoards))
+      PlayerTeams.remove(board, e.getPlayer().getName());
     chatNames.remove(e.getPlayer().getUniqueId());
     plugin.services().get(PlayerSuffixService.class).clear(e.getPlayer().getUniqueId());
+  }
+
+  @Override
+  public void close() {
+    for (Scoreboard board : new ArrayList<>(knownBoards))
+      for (org.bukkit.scoreboard.Team team : new HashSet<>(board.getTeams()))
+        if (PlayerTeams.owned(team)) team.unregister();
+    choices.clear();
+    appearances.clear();
+    viewerBoards.clear();
+    knownBoards.clear();
+    chatNames.clear();
   }
 }

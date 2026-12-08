@@ -1,5 +1,7 @@
 package br.com.wildmc.academy;
 
+import static br.com.wildmc.platform.menu.MenuItems.item;
+
 import br.com.wildmc.core.WildCorePlugin;
 import br.com.wildmc.core.service.PlayerDataService;
 import java.util.*;
@@ -27,20 +29,12 @@ final class DamageMenus implements Listener {
     Bukkit.getPluginManager().registerEvents(this, plugin);
   }
 
-  private ItemStack item(Material type, int data, String name, String... lore) {
-    ItemStack result = new ItemStack(type, 1, (short) data);
-    ItemMeta meta = result.getItemMeta();
-    meta.setDisplayName(name);
-    meta.setLore(Arrays.asList(lore));
-    result.setItemMeta(meta);
-    return result;
-  }
-
   void open(Player player) {
     render(player, shared.get(player.getUniqueId(), "damage"));
   }
 
   private void render(Player player, YamlConfiguration settings) {
+    DamageSettings validated = new DamageSettings(settings);
     Menu menu = new Menu(settings);
     Inventory inv = menu.inventory;
     inv.setItem(
@@ -51,10 +45,10 @@ final class DamageMenus implements Listener {
             "§aFrequência",
             "§7Intervalo entre cada dano.",
             "",
-            "§fAtual: §a" + settings.getDouble("frequency", 0.5) + "s",
+            "§fAtual: §a" + validated.frequency + "s",
             "",
             "§eClique para alterar."));
-    int level = Math.max(0, Math.min(5, settings.getInt("level", 1)));
+    int level = validated.level;
     inv.setItem(
         11,
         item(
@@ -172,12 +166,12 @@ final class DamageMenus implements Listener {
   }
 
   private void submenu(Player player, YamlConfiguration settings, String type) {
+    DamageSettings validated = new DamageSettings(settings);
     Menu menu = new Menu(settings, type);
-    int level = Math.max(0, Math.min(5, settings.getInt("level", 1)));
+    int level = validated.level;
     if (type.equals("frequency")) {
       for (int i = 0; i < frequencies.length; i++) {
-        boolean selected =
-            Double.compare(settings.getDouble("frequency", 0.5), frequencies[i]) == 0;
+        boolean selected = Double.compare(validated.frequency, frequencies[i]) == 0;
         String value = i == 0 ? "0.1s" : String.format(Locale.ROOT, "%.2fs", frequencies[i]);
         ItemStack entry =
             item(
@@ -252,7 +246,11 @@ final class DamageMenus implements Listener {
       else if (menu.type.equals("recraft") && (slot == 12 || slot == 14))
         s.set("cocoa", slot == 12);
       else return;
-      shared.put(player.getUniqueId(), "damage", s);
+      String changed =
+          menu.type.equals("frequency")
+              ? "frequency"
+              : menu.type.equals("level") ? "level" : "cocoa";
+      shared.set(player.getUniqueId(), "damage", changed, s.get(changed));
       submenu(player, s, menu.type);
       return;
     }
@@ -274,8 +272,8 @@ final class DamageMenus implements Listener {
                   : slot == 15 || slot == 24 ? "wither" : slot == 16 || slot == 25 ? "full" : null;
       if (key == null) return;
       s.set(key, !s.getBoolean(key));
+      shared.set(player.getUniqueId(), "damage", key, s.getBoolean(key));
     }
-    shared.put(player.getUniqueId(), "damage", s);
     render(player, s);
   }
 

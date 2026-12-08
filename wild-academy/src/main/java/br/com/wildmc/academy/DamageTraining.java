@@ -23,8 +23,8 @@ final class DamageTraining implements Listener {
   private final Map<UUID, Session> sessions = new HashMap<>();
   private final Map<UUID, Session> respawns = new HashMap<>();
   private final Map<UUID, UUID> dropped = new HashMap<>();
+  private final Map<UUID, Object> departing = new HashMap<>();
   private final DamageArenaEditor editor;
-  private final ExecutorService records = Executors.newSingleThreadExecutor();
   private DamageRegion region;
   private Location exit;
   private long tick;
@@ -117,6 +117,7 @@ final class DamageTraining implements Listener {
           && !player.isDead()
           && player.getGameMode() == GameMode.SURVIVAL
           && !editor.selecting(player)
+          && !departing.containsKey(player.getUniqueId())
           && plugin.statsReady(player)
           && region.contains(player.getLocation())) start(player);
     }
@@ -218,17 +219,13 @@ final class DamageTraining implements Listener {
   private void saveRecord(Session session, long duration) {
     UUID id = session.player.getUniqueId();
     int level = session.settings.level;
-    records.execute(
-        () -> {
-          try {
-            YamlConfiguration data = shared.get(id, "damage");
-            if (duration > data.getLong("record-millis." + level, 0)) {
-              data.set("record-millis." + level, duration);
-              data.set("records." + level, format(duration));
-              shared.put(id, "damage", data);
-            }
-          } catch (RuntimeException exception) {
-            plugin.getLogger().warning("Falha ao salvar recorde de Damage de " + id);
+    shared.update(
+        id,
+        "damage",
+        data -> {
+          if (duration > data.getLong("record-millis." + level, 0)) {
+            data.set("record-millis." + level, duration);
+            data.set("records." + level, format(duration));
           }
         });
   }
@@ -339,6 +336,7 @@ final class DamageTraining implements Listener {
 
   @EventHandler(priority = EventPriority.LOWEST)
   public void quit(PlayerQuitEvent event) {
+    departing.remove(event.getPlayer().getUniqueId());
     Session session = sessions.get(event.getPlayer().getUniqueId());
     if (session != null) finish(session, false, true);
     if (session != null && !event.getPlayer().isOnline() && !event.getPlayer().isDead())
@@ -428,6 +426,15 @@ final class DamageTraining implements Listener {
     if (session != null) finish(session, false, false);
   }
 
+  void prepareTransfer(Player player) {
+    Object token = new Object();
+    departing.put(player.getUniqueId(), token);
+    Session session = sessions.get(player.getUniqueId());
+    if (session != null) finish(session, true, true);
+    Bukkit.getScheduler()
+        .runTaskLater(plugin, () -> departing.remove(player.getUniqueId(), token), 300L);
+  }
+
   void close() {
     editor.close();
     for (Session session : new ArrayList<>(sessions.values())) finish(session, true, true);
@@ -440,13 +447,6 @@ final class DamageTraining implements Listener {
           recipes.remove();
           break;
         }
-    }
-    records.shutdown();
-    try {
-      if (!records.awaitTermination(5, TimeUnit.SECONDS))
-        plugin.getLogger().warning("Há recordes do Damage aguardando gravação.");
-    } catch (InterruptedException exception) {
-      Thread.currentThread().interrupt();
     }
   }
 

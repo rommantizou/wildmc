@@ -20,6 +20,7 @@ public final class WildAcademy extends JavaPlugin implements Listener {
   private AcademyLeaderboards leaderboards;
   DamageTraining damageTraining;
   private ExecutorService database;
+  private Runnable unregisterTransfer;
   private final Map<UUID, Stats> stats = new HashMap<>();
   private final Map<UUID, Board> boards = new HashMap<>();
 
@@ -61,6 +62,17 @@ public final class WildAcademy extends JavaPlugin implements Listener {
     new ProfileMenus(this).start();
     new GameSelector(this).start();
     damageTraining = new DamageTraining(this);
+    unregisterTransfer =
+        core.services()
+            .get(br.com.wildmc.core.service.PlayerDataService.class)
+            .onTransfer(
+                player -> {
+                  damageTraining.prepareTransfer(player);
+                  Stats current = stats.get(player.getUniqueId());
+                  return current == null
+                      ? CompletableFuture.completedFuture(null)
+                      : save(player.getUniqueId(), current);
+                });
     for (Player p : Bukkit.getOnlinePlayers()) load(p);
     Bukkit.getScheduler()
         .runTaskTimer(
@@ -119,12 +131,13 @@ public final class WildAcademy extends JavaPlugin implements Listener {
         });
   }
 
-  private void save(UUID id, Stats data) {
-    save(id, data, 0, null);
+  private CompletableFuture<Void> save(UUID id, Stats data) {
+    return save(id, data, 0, null);
   }
 
-  private void save(UUID id, Stats data, long xpDelta, String name) {
+  private CompletableFuture<Void> save(UUID id, Stats data, long xpDelta, String name) {
     long kills = data.kills, deaths = data.deaths, streak = data.killstreak, coins = data.coins;
+    CompletableFuture<Void> saved = new CompletableFuture<>();
     database.execute(
         () -> {
           try (Connection db = core.database().openConnection();
@@ -153,10 +166,17 @@ public final class WildAcademy extends JavaPlugin implements Listener {
               }
             }
             db.commit();
+            saved.complete(null);
           } catch (SQLException ex) {
+            saved.completeExceptionally(ex);
             getLogger().severe("Falha ao salvar estatísticas do Academy para " + id);
           }
         });
+    return saved;
+  }
+
+  void executeDatabase(Runnable task) {
+    database.execute(task);
   }
 
   private Location spawn() {
@@ -246,8 +266,7 @@ public final class WildAcademy extends JavaPlugin implements Listener {
   public void quit(PlayerQuitEvent event) {
     event.setQuitMessage(null);
     UUID id = event.getPlayer().getUniqueId();
-    Stats data = stats.remove(id);
-    if (data != null) save(id, data);
+    stats.remove(id);
     boards.remove(id);
   }
 
@@ -294,6 +313,7 @@ public final class WildAcademy extends JavaPlugin implements Listener {
 
   @Override
   public void onDisable() {
+    if (unregisterTransfer != null) unregisterTransfer.run();
     if (damageTraining != null) damageTraining.close();
     Bukkit.getScheduler().cancelTasks(this);
     if (database == null) return;

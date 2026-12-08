@@ -1,4 +1,4 @@
-package br.com.wildmc.academy;
+package br.com.wildmc.platform.entity;
 
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
@@ -7,7 +7,7 @@ import java.util.function.IntConsumer;
 import java.util.function.IntPredicate;
 import net.minecraft.server.v1_8_R3.PacketPlayInUseEntity;
 
-final class HologramPacketHandler extends ChannelInboundHandlerAdapter {
+final class EntityPacketHandler extends ChannelInboundHandlerAdapter {
   private static final Field ENTITY_ID;
 
   static {
@@ -22,7 +22,7 @@ final class HologramPacketHandler extends ChannelInboundHandlerAdapter {
   private final IntPredicate owns;
   private final IntConsumer click;
 
-  HologramPacketHandler(IntPredicate owns, IntConsumer click) {
+  EntityPacketHandler(IntPredicate owns, IntConsumer click) {
     this.owns = owns;
     this.click = click;
   }
