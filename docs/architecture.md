@@ -13,8 +13,9 @@ Os caminhos abaixo são relativos a `src/main/java/` de cada módulo.
 | `wild-login` | `br/com/wildmc/login` | `auth` |
 | `wild-lobby` | `br/com/wildmc/lobby` | `npc`, `menu`, `shop` |
 | `wild-academy` | `br/com/wildmc/academy` | `damage`, `menu`, `npc`, `lobby`, `rank`, `leaderboard` |
+| `wild-duels` | `br/com/wildmc/duels` | `model`, `service`, `npc`, `scoreboard` |
 | `wild-hg` | `br/com/wildmc/hg` | `npc`, `scoreboard`, `leaderboard`, `podium` |
-| `shared-ui` | `br/com/wildmc/shared/ui` | `profile`, `navigation`, `hotbar`, `visibility`, `protection`, `flight` |
+| `shared-ui` | `br/com/wildmc/shared/ui` | `profile`, `navigation`, `hotbar`, `visibility`, `protection`, `flight`, `spawn`, `scoreboard` |
 | `shared-platform` | `br/com/wildmc/platform` | `entity`, `leaderboard`, `menu`, `config`, `network` |
 
 ### Core
@@ -51,7 +52,7 @@ No proxy, `auth` cuida da autorização premium/offline, `network` do roteamento
 
 ## Dependências
 
-`shared-platform` é incluído no JAR do Core. `shared-ui` é compilado nos plugins Lobby, Academy e HG. Esses dois módulos não são plugins adicionais. Os plugins Spigot obtêm serviços pelo Core; o proxy utiliza mensagens da network para comunicar autenticação e transferências.
+`shared-platform` é incluído no JAR do Core. `shared-ui` é compilado nos plugins Lobby, Academy, HG e Duels. Esses dois módulos não são plugins adicionais. Os plugins Spigot obtêm serviços pelo Core; o proxy utiliza mensagens da network para comunicar autenticação e transferências.
 
 As classes auxiliares de um sistema permanecem internas ao pacote quando não são utilizadas por outro sistema. Os pontos de entrada entre pacotes são explícitos. Os testes ficam em `src/test/java`, espelhando os pacotes das classes testadas.
 
@@ -64,7 +65,7 @@ As classes auxiliares de um sistema permanecem internas ao pacote quando não s�
 | `src/main/resources` | Descritor do plugin e recursos distribuídos |
 | `src/test/java` | Testes dos sistemas |
 | `build/generated/config` | Configurações geradas; não editar manualmente |
-| `build/release/plugins` | Os seis JARs instaláveis da network |
+| `build/release/plugins` | Os sete JARs instaláveis da network |
 | `docs` | Guias de sistemas, configuração e validação |
 
 Os nomes das pastas de configuração representam o YAML final: `config/` gera `config.yml`, `shop/` gera `shop.yml`, `damage-arena/` gera `damage-arena.yml`. Configurações locais dos servidores, mundos e dados privados não fazem parte das sources.

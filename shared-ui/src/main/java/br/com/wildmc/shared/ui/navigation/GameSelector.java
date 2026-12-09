@@ -72,7 +72,7 @@ public final class GameSelector implements Listener, PluginMessageListener {
     try {
       ByteArrayOutputStream bytes = new ByteArrayOutputStream();
       DataOutputStream out = new DataOutputStream(bytes);
-      if (sub.equals("Connect") && argument.equals("hg")) {
+      if (sub.equals("Connect") && (argument.equals("hg") || argument.equals("duels"))) {
         out.writeUTF(argument);
         player.sendPluginMessage(plugin, "wild:connect", bytes.toByteArray());
         return;
@@ -167,7 +167,8 @@ public final class GameSelector implements Listener, PluginMessageListener {
       }
     } else if (slot >= 20 && slot <= 24) {
       if ((plugin.getName().equals("wild-academy") && modes[slot - 20].equals("academy"))
-          || (plugin.getName().equals("wild-hg") && modes[slot - 20].equals("hg"))) {
+          || (plugin.getName().equals("wild-hg") && modes[slot - 20].equals("hg"))
+          || (plugin.getName().equals("wild-duels") && modes[slot - 20].equals("duels"))) {
         player.sendMessage("§cVocê já está neste servidor.");
       } else {
         message(player, "Connect", server(modes[slot - 20]));

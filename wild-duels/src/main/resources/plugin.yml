@@ -1,0 +1,35 @@
+name: wild-duels
+version: 0.1.0-SNAPSHOT
+main: br.com.wildmc.duels.WildDuels
+depend: [wild-core]
+author: WildMC
+commands:
+  wdnpc:
+    description: Gerencia os NPCs das modalidades do Duels.
+    aliases: [wnpc]
+  fly:
+    description: Alterna o voo no lobby do Duels.
+  perfil:
+    description: Abre o perfil.
+  prefs:
+    description: Abre suas preferências.
+  skin:
+    description: Abre a biblioteca de skins.
+  statistics:
+    description: Abre suas estatísticas.
+    aliases: [stats]
+  wsetlobby:
+    description: Define o spawn do lobby do Duels.
+    permission: wild.duels.setspawn
+  wbuild:
+    description: Alterna o modo de construção.
+    permission: wild.duels.build
+permissions:
+  wild.duels.npc:
+    default: op
+  wild.duels.fly:
+    default: op
+  wild.duels.setspawn:
+    default: op
+  wild.duels.build:
+    default: op

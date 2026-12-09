@@ -6,7 +6,7 @@
 
 **Network de minigames para Minecraft 1.8.8 — monorepo BungeeCord + Spigot.**
 
-Serviços centralizados no Core, persistência em MySQL e módulos dedicados à autenticação, aos lobbys, ao Academy e ao Hunger Games.
+Serviços centralizados no Core, persistência em MySQL e módulos dedicados à autenticação, aos lobbys, ao Academy, ao Hunger Games e ao Duels.
 
 ![Java](https://img.shields.io/badge/Java-8%20%7C%2021-orange)
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.8.8-62B47A)
@@ -46,17 +46,21 @@ flowchart TD
     Proxy --> Lobby[Lobbys + wild-lobby + wild-core]
     Proxy --> Academy[Academy Lobby + wild-academy + wild-core]
     Proxy --> HG[HG Lobby 1 a 5 + wild-hg + wild-core]
+    Proxy --> Duels[Duels Lobby 1 a 5 + wild-duels + wild-core]
     Login --> Database[(MySQL wildmc)]
     Lobby --> Database
     Academy --> Database
     HG --> Database
+    Duels --> Database
     Shared[Código shared-ui] -. compilado em .-> Lobby
     Shared -. compilado em .-> Academy
     Shared -. compilado em .-> HG
+    Shared -. compilado em .-> Duels
     Platform[shared-platform] -. incluído no Core .-> Login
     Platform -. incluído no Core .-> Lobby
     Platform -. incluído no Core .-> Academy
     Platform -. incluído no Core .-> HG
+    Platform -. incluído no Core .-> Duels
 ```
 
 | Componente | Responsabilidade |
@@ -65,6 +69,7 @@ flowchart TD
 | **wild-proxy-core** | MOTD, roteamento entre servidores, identificação/autenticação premium e party da network. |
 | **wild-login** | Registro e login de contas offline, spawn e restrições durante a autenticação. |
 | **wild-lobby** | Spawn, hotbar, menus, NPCs, scoreboard, visibilidade e proteções do Lobby. |
+| **wild-duels** | Cinco lobbys de Duels, nove NPCs de modalidades, scoreboard por atividade e sistemas compartilhados de lobby. |
 | **wild-hg** | Cinco lobbys de HG, scoreboard, NPCs de modalidades, rankings de HG/Scrim e pódio Top XP com skins. |
 | **wild-academy** | Lobby do Academy, menus de treino, editor de kits, estatísticas, XP, ranks e hologramas de leaderboard. |
 | **shared-platform** | Entidades visuais, detecção de cliques, NPCs e apresentação de leaderboards, incluídos no JAR do Core. |
@@ -82,6 +87,7 @@ O plugin do proxy é instalado apenas no BungeeCord. Os módulos `shared-ui` e `
 ├── wild-proxy-core/
 ├── wild-login/
 ├── wild-hg/
+├── wild-duels/
 ├── wild-lobby/
 ├── wild-academy/
 │   └── src/
@@ -96,6 +102,7 @@ O plugin do proxy é instalado apenas no BungeeCord. Os módulos `shared-ui` e `
 ├── docs/
 │   ├── architecture.md
 │   ├── hg.md
+│   ├── duels.md
 │   ├── academy.md
 │   ├── network.md
 │   ├── validation.md
@@ -167,6 +174,10 @@ As tags atualizam os times quando a aparência muda ou uma scoreboard é substit
 
 As partidas de HG/Scrim e o sistema de clans ainda não estão implementados. O ranking de clans aguarda dados reais. Veja [o guia do HG](docs/hg.md) para comandos, dados e limites.
 
+### Duels
+
+Nove NPCs de modalidades com skins assinadas, IDs persistentes e comandos de posicionamento e remoção. Cinco lobbys com scoreboard das duas últimas modalidades jogadas (Gladiator e Digger como padrão), voo, hotbar, perfil, bússola, visibilidade e seletor de lobbies. Dano, fome, mobs e clima são protegidos. Os dados são compartilhados pelo Core. Os NPCs ainda respondem `Em breve.`; menus de modalidades, partidas e cálculo de Elo permanecem pendentes. Veja [Duels](docs/duels.md).
+
 ### Academy
 
 - NPCs e menus para modalidades e treinos.
@@ -223,6 +234,7 @@ build/release/plugins/
 ├── wild-login.jar
 ├── wild-lobby.jar
 ├── wild-hg.jar
+├── wild-duels.jar
 └── wild-academy.jar
 ```
 
@@ -242,11 +254,12 @@ Para executar somente os testes:
 | Login | `wild-core.jar` + `wild-login.jar` |
 | `Lobbies/Lobby-1` a `Lobby-5` | `wild-core.jar` + `wild-lobby.jar` |
 | `Academy/Academy-lobby` | `wild-core.jar` + `wild-academy.jar` |
+| `Duels/Duels-1` a `Duels-5` | `wild-core.jar` + `wild-duels.jar` |
 | `HG/HG-1` a `HG-5` | `wild-core.jar` + `wild-hg.jar` |
 
 1. Prepare o banco `wildmc` e um usuário próprio para a aplicação.
 2. Configure o mesmo banco nos servidores Spigot.
-3. Configure no BungeeCord os destinos da network, incluindo `login`, `lobby`, `academy-lobby` e o grupo `hg` a `hg-5`.
+3. Configure no BungeeCord os destinos da network, incluindo `login`, `lobby`, `academy-lobby` e os grupos `hg` a `hg-5` e `duels` a `duels-5`.
 4. Habilite o encaminhamento de informações do proxy e o suporte a BungeeCord nos backends.
 5. Mantenha os backends acessíveis apenas pelo proxy. Em uma instalação local, podem escutar em `127.0.0.1`.
 6. Instale os JARs correspondentes e inicie os serviços.
@@ -256,7 +269,7 @@ Na autenticação mista, a validação premium é feita pelo proxy; não substit
 
 Para atualizar, desligue o servidor, substitua os JARs e mantenha as pastas de dados. Ao migrar de builds antigos, remova as cópias com sufixo `0.1.0-SNAPSHOT`, inclusive em `plugins/update`. Deve existir somente um JAR instalado de cada plugin. Não use `/reload`.
 
-Os servidores de execução ficam agrupados em `Network/Lobbies`, `Network/Academy` e `Network/HG`; `Proxy` e `Login` permanecem na raiz. Backups ficam em `Network/Backups/Plugins`. Consulte [Pastas dos servidores](docs/network.md) para o mapa completo, inicialização e instalação de plugins.
+Os servidores de execução ficam agrupados em `Network/Lobbies`, `Network/Academy`, `Network/HG` e `Network/Duels`; `Proxy` e `Login` permanecem na raiz. Backups ficam em `Network/Backups/Plugins`. Consulte [Pastas dos servidores](docs/network.md) para o mapa completo, inicialização e instalação de plugins.
 
 ## Configurações e credenciais
 
@@ -316,10 +329,11 @@ Não versione tokens, senhas, arquivos de jogadores, logs, mundos ou cópias de 
 | Comando | Função |
 | --- | --- |
 | `/wsetlogin` | Definir o spawn do Login. |
-| `/wsetlobby` | Definir o spawn do Lobby, Academy ou HG, conforme o servidor. |
+| `/wsetlobby` | Definir o spawn do Lobby, Academy, HG ou Duels, conforme o servidor. |
 | `/wbuild` | Alternar o modo de construção nos lobbys que oferecem o comando. |
 | `/wnpc set <modalidade>` | Criar um NPC do Lobby. |
 | `/wanpc set <modalidade>` | Criar um NPC do Academy. |
+| `/wdnpc set <modalidade>` | Criar um NPC do Duels; `list` lista IDs e `remove <id>` remove. |
 | `/whnpc set <scrim\|hg\|eventos>` | Criar um NPC do HG. |
 | `/whnpc set <top1\|top2\|top3>` | Posicionar os lugares do pódio Top XP do HG. |
 | `/whnpc list`, `/whnpc remove <id>` | Listar ou remover NPCs do HG. |
@@ -351,7 +365,7 @@ Compartilhar o banco não substitui o encaminhamento correto de UUIDs pelo proxy
 
 ## Validação
 
-A compilação limpa executa 102 testes automatizados. A base também passou por validação de integração com proxy, Login, dois lobbys e Academy usando o mesmo banco isolado, além dos testes específicos do HG. Foram conferidos autenticação, transferências, dados, skins, party, entrega simulada de tags e reinicialização da network. No HG, os testes de integração também cobrem paginação, troca de modo, pódio de XP e atualização de skins; no Lobby, cobrem o menu Walls. O instalador foi validado em uma estrutura isolada de servidores. Consulte [o relatório de validação](docs/validation.md) para os resultados e limites do teste.
+A compilação limpa executa 111 testes automatizados. A base também passou por validação de integração com proxy, Login, dois lobbys e Academy usando o mesmo banco isolado, além dos testes específicos do HG. Foram conferidos autenticação, transferências, dados, skins, party, entrega simulada de tags e reinicialização da network. No HG, os testes de integração também cobrem paginação, troca de modo, pódio de XP e atualização de skins; no Lobby, cobrem o menu Walls. O instalador foi validado em uma estrutura isolada de servidores. Consulte [o relatório de validação](docs/validation.md) para os resultados e limites do teste.
 
 ## Estado do desenvolvimento
 

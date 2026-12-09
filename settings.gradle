@@ -7,3 +7,5 @@ include 'wild-academy'
 include 'shared-platform'
 
 include 'wild-hg'
+
+include 'wild-duels'

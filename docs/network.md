@@ -22,6 +22,12 @@ wildmc/
     │   ├── HG-3/
     │   ├── HG-4/
     │   └── HG-5/
+    ├── Duels/
+    │   ├── Duels-1/
+    │   ├── Duels-2/
+    │   ├── Duels-3/
+    │   ├── Duels-4/
+    │   └── Duels-5/
     └── Backups/
         └── Plugins/
 ```
@@ -30,7 +36,7 @@ Cada servidor mantém seu mundo, configurações, plugins e `iniciar.bat`. Os sc
 
 Os diretórios foram separados dos nomes dos destinos no proxy. `Lobbies/Lobby-1` continua sendo o destino `lobby`, e `HG/HG-1` continua sendo `hg`. Portas, IDs e configurações dos plugins não mudam com essa organização. Não crie uma segunda pasta `HG/HG` ou `Lobbies/Lobby` para esses destinos.
 
-O mapa dos 13 servidores, suas portas e plugins está em [`config/network-servers.json`](../config/network-servers.json). Os mundos, configurações privadas e backups de execução continuam fora do Git.
+O mapa dos 18 servidores, suas portas e plugins está em [`config/network-servers.json`](../config/network-servers.json). Os mundos, configurações privadas e backups de execução continuam fora do Git.
 
 ## Inicialização
 

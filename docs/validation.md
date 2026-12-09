@@ -83,3 +83,9 @@ Após a validação inicial de 90 testes, a suíte passou a ter 100 testes com a
 Os testes de integração do HG e os limites do ranking de clans estão descritos em [HG](hg.md). As validações históricas acima não representam partidas HG completas nem cobranças reais.
 
 A compilação limpa da reorganização executou os 100 testes sem falhas. Os JARs foram inspecionados para confirmar os 52 caminhos novos e a ausência das classes nos caminhos antigos. Uma inicialização isolada de Core e HG confirmou o carregamento, a recuperação dos cinco hologramas e do modo Scrim salvo, além da abertura de perfil, preferências, estatísticas e skins.
+
+## Lobby do Duels
+
+A etapa do Duels elevou a suíte a 111 testes, incluindo a formatação dos dados e o roteamento do novo grupo. A compilação dos sete plugins e a validação isolada do lobby passaram. Os resultados e limites estão em [Duels](duels.md). A instalação do proxy permanece pendente do próximo reinício quando ele está ligado.
+
+A validação dos nove NPCs do Duels conferiu as propriedades assinadas enviadas ao cliente, cliques esquerdo, direito e interact-at, listagem, remoção, alias e IDs distintos. As nove assinaturas foram verificadas com a chave pública de sessão. Clicar nos NPCs não altera o histórico da scoreboard. Não foi validada uma partida completa: os NPCs ainda não iniciam modalidades.

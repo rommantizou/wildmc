@@ -40,18 +40,18 @@ public final class ServerTransfers implements Listener {
     try {
       String name = new DataInputStream(new ByteArrayInputStream(event.getData())).readUTF();
       if (!name.matches("[A-Za-z0-9_-]{1,64}")) return;
-      if (name.equals("hg")) {
-        if (player.getServer().getInfo().getName().matches("hg(?:-[2-5])?")) {
+      if (name.equals("hg") || name.equals("duels")) {
+        String group = java.util.regex.Pattern.quote(name) + "(?:-[2-5])?";
+        if (player.getServer().getInfo().getName().matches(group)) {
           player.sendMessage(TextComponent.fromLegacyText("§cVocê já está neste servidor."));
           return;
         }
         if (!pending.add(player.getUniqueId())) return;
         List<ServerInfo> choices = new ArrayList<>();
         for (ServerInfo server : plugin.getProxy().getServers().values())
-          if (server.getName().matches("hg(?:-[2-5])?") && server.canAccess(player))
-            choices.add(server);
+          if (server.getName().matches(group) && server.canAccess(player)) choices.add(server);
         Collections.shuffle(choices);
-        connectHg(player, choices.iterator());
+        connectGroup(player, choices.iterator(), name);
         return;
       }
       ServerInfo target = plugin.getProxy().getServerInfo(name);
@@ -93,21 +93,21 @@ public final class ServerTransfers implements Listener {
     }
   }
 
-  private void connectHg(ProxiedPlayer player, Iterator<ServerInfo> choices) {
+  private void connectGroup(ProxiedPlayer player, Iterator<ServerInfo> choices, String group) {
     if (!player.isConnected()) {
       pending.remove(player.getUniqueId());
       return;
     }
     if (!choices.hasNext()) {
       pending.remove(player.getUniqueId());
-      offline(player, "hg");
+      offline(player, group);
       return;
     }
     ServerInfo target = choices.next();
     target.ping(
         (response, error) -> {
           if (error != null || response == null) {
-            connectHg(player, choices);
+            connectGroup(player, choices, group);
             return;
           }
           if (!player.isConnected()) {
@@ -120,7 +120,7 @@ public final class ServerTransfers implements Listener {
                 pending.remove(player.getUniqueId());
                 if (transferring.test(player)) return;
                 if (player.isConnected() && (failure != null || !Boolean.TRUE.equals(connected)))
-                  offline(player, "hg");
+                  offline(player, group);
               });
         });
   }

@@ -82,6 +82,33 @@ public class ServerTransfersTest {
   }
 
   @Test
+  public void duelsGroupFindsAvailableLobbyWithoutRequiringFirstServer() throws Exception {
+    ServerInfo duels = server("duels-4", true, true);
+    server("hg", true, true);
+    server("duels-6", true, true);
+    request(source, "duels");
+    verify(player).connect(eq(duels), org.mockito.ArgumentMatchers.<Callback<Boolean>>any());
+  }
+
+  @Test
+  public void playerAlreadyInDuelsDoesNotReenterRandomLobby() throws Exception {
+    when(source.getInfo().getName()).thenReturn("duels-3");
+    ServerInfo duels = server("duels", true, true);
+    request(source, "duels");
+    verify(duels, never()).ping(any());
+  }
+
+  @Test
+  public void duelsGroupIgnoresOfflineAndRestrictedDestinations() throws Exception {
+    ServerInfo offline = server("duels", false, true), restricted = server("duels-2", true, false);
+    request(source, "duels");
+    verify(player, never())
+        .connect(any(ServerInfo.class), org.mockito.ArgumentMatchers.<Callback<Boolean>>any());
+    verify(offline).ping(any());
+    verify(restricted, never()).ping(any());
+  }
+
+  @Test
   public void forgedClientRequestCannotMovePlayer() throws Exception {
     ServerInfo hg = server("hg", true, true);
     request(player, "hg");

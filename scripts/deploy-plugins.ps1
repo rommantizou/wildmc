@@ -1,7 +1,7 @@
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
   [string]$NetworkPath,
-  [ValidateSet('wild-core', 'wild-proxy-core', 'wild-login', 'wild-lobby', 'wild-academy', 'wild-hg')]
+  [ValidateSet('wild-core', 'wild-proxy-core', 'wild-login', 'wild-lobby', 'wild-academy', 'wild-hg', 'wild-duels')]
   [string[]]$Plugin,
   [switch]$ValidateOnly
 )

@@ -101,7 +101,7 @@ public final class WildProxyCore extends Plugin implements Listener {
     if (player.getServer() != event.getSender()) return;
     try {
       String name = new DataInputStream(new ByteArrayInputStream(event.getData())).readUTF();
-      if (!name.matches("(?:lobby(?:-[2-5])?|hg(?:-[2-5])?)")) return;
+      if (!name.matches("(?:lobby|hg|duels)(?:-[2-5])?")) return;
       net.md_5.bungee.api.config.ServerInfo target = getProxy().getServerInfo(name);
       if (target == null) {
         offline(player);
