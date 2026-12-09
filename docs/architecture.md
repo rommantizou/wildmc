@@ -13,9 +13,9 @@ Os caminhos abaixo são relativos a `src/main/java/` de cada módulo.
 | `wild-login` | `br/com/wildmc/login` | `auth` |
 | `wild-lobby` | `br/com/wildmc/lobby` | `npc`, `menu`, `shop` |
 | `wild-academy` | `br/com/wildmc/academy` | `damage`, `menu`, `npc`, `lobby`, `rank`, `leaderboard` |
-| `wild-duels` | `br/com/wildmc/duels` | `model`, `service`, `npc`, `scoreboard` |
+| `wild-duels` | `br/com/wildmc/duels` | `model`, `service`, `npc`, `menu`, `scoreboard` |
 | `wild-hg` | `br/com/wildmc/hg` | `npc`, `scoreboard`, `leaderboard`, `podium` |
-| `shared-ui` | `br/com/wildmc/shared/ui` | `profile`, `navigation`, `hotbar`, `visibility`, `protection`, `flight`, `spawn`, `scoreboard` |
+| `shared-ui` | `br/com/wildmc/shared/ui` | `profile`, `navigation`, `hotbar`, `visibility`, `protection`, `flight`, `spawn`, `scoreboard`, `kit` |
 | `shared-platform` | `br/com/wildmc/platform` | `entity`, `leaderboard`, `menu`, `config`, `network` |
 
 ### Core
@@ -79,3 +79,5 @@ Para validar e gerar os arquivos:
 ```powershell
 .\gradlew.bat clean build releaseJars
 ```
+
+Os menus de Duels usam `shared-ui/kit/KitEditor` para editar e persistir formatos por modalidade. Os modelos existentes do Academy ficam em `shared-ui/kit/KitDefaults`, reutilizados pelos dois plugins. O editor do Academy mantém sua navegação e dados anteriores.

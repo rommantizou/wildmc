@@ -49,10 +49,6 @@ public final class LobbyHotbar implements Listener {
         || (item.getType() == Material.WATCH && "§aSeletor de lobbies".equals(name));
   }
 
-  private boolean slot(int slot) {
-    return slot == 0 || slot == 1 || slot == 7 || slot == 8;
-  }
-
   private void give(Player player) {
     for (int i = 0; i < player.getInventory().getSize(); i++)
       if (locked(player.getInventory().getItem(i))) player.getInventory().setItem(i, null);
@@ -98,25 +94,18 @@ public final class LobbyHotbar implements Listener {
 
   @EventHandler(priority = EventPriority.HIGHEST)
   public void click(InventoryClickEvent e) {
-    if (locked(e.getCurrentItem())
-        || locked(e.getCursor())
-        || (e.getClickedInventory() instanceof PlayerInventory && slot(e.getSlot()))
-        || (e.getClick() == ClickType.NUMBER_KEY && slot(e.getHotbarButton())))
+    ItemStack key =
+        e.getHotbarButton() >= 0
+            ? e.getWhoClicked().getInventory().getItem(e.getHotbarButton())
+            : null;
+    if (!InventoryReordering.allows(e)
+        && (locked(e.getCurrentItem()) || locked(e.getCursor()) || locked(key)))
       e.setCancelled(true);
   }
 
   @EventHandler(priority = EventPriority.HIGHEST)
   public void drag(InventoryDragEvent e) {
-    if (locked(e.getOldCursor())) {
-      e.setCancelled(true);
-      return;
-    }
-    for (int raw : e.getRawSlots()) {
-      if (raw >= e.getView().getTopInventory().getSize() && slot(e.getView().convertSlot(raw))) {
-        e.setCancelled(true);
-        return;
-      }
-    }
+    if (locked(e.getOldCursor()) && !InventoryReordering.allows(e)) e.setCancelled(true);
   }
 
   @EventHandler(priority = EventPriority.HIGHEST)

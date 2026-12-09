@@ -2,6 +2,7 @@ package br.com.wildmc.duels.npc;
 
 import br.com.wildmc.core.WildCorePlugin;
 import br.com.wildmc.duels.WildDuels;
+import br.com.wildmc.duels.menu.DuelsPlayMenus;
 import br.com.wildmc.duels.model.DuelsMode;
 import br.com.wildmc.platform.entity.NpcStore;
 import br.com.wildmc.platform.entity.PlayerNpc;
@@ -17,11 +18,13 @@ public final class DuelsNpcs implements CommandExecutor, TabCompleter, AutoClose
   private final WildDuels plugin;
   private final NpcStore store;
   private final SharedEntities entities;
+  private final DuelsPlayMenus sopa;
   private final Map<Integer, PlayerNpc> npcs = new LinkedHashMap<>();
   private final Map<Integer, String> modes = new LinkedHashMap<>();
 
-  public DuelsNpcs(WildDuels plugin) {
+  public DuelsNpcs(WildDuels plugin, DuelsPlayMenus sopa) {
     this.plugin = plugin;
+    this.sopa = sopa;
     store = new NpcStore(plugin);
     entities =
         ((WildCorePlugin) Bukkit.getPluginManager().getPlugin("wild-core"))
@@ -52,7 +55,9 @@ public final class DuelsNpcs implements CommandExecutor, TabCompleter, AutoClose
             Arrays.asList(
                 new TextLine(1.15, "§2§l" + mode.title.toUpperCase(Locale.ROOT), false),
                 new TextLine(.9, "§e0 jogando", false)),
-            player -> player.sendMessage("§eEm breve."));
+            player -> {
+              sopa.open(player, mode);
+            });
     npcs.put(entry.id, npc);
     modes.put(entry.id, mode.id);
   }

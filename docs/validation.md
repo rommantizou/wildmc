@@ -89,3 +89,10 @@ A compilação limpa da reorganização executou os 100 testes sem falhas. Os JA
 A etapa do Duels elevou a suíte a 111 testes, incluindo a formatação dos dados e o roteamento do novo grupo. A compilação dos sete plugins e a validação isolada do lobby passaram. Os resultados e limites estão em [Duels](duels.md). A instalação do proxy permanece pendente do próximo reinício quando ele está ligado.
 
 A validação dos nove NPCs do Duels conferiu as propriedades assinadas enviadas ao cliente, cliques esquerdo, direito e interact-at, listagem, remoção, alias e IDs distintos. As nove assinaturas foram verificadas com a chave pública de sessão. Clicar nos NPCs não altera o histórico da scoreboard. Não foi validada uma partida completa: os NPCs ainda não iniciam modalidades.
+
+
+## Menus de Duels e organização do inventário
+
+A validação isolada em Spigot 1.8.8 conferiu os nove menus: materiais, quantidades, opções de equipe e papel de mapas. Nos seis editores, foram testadas troca de posições, gravação pelo Core, reabertura do formato salvo, redefinição e retorno ao menu de origem. Essas ações não registram partidas no histórico da scoreboard. Fast Trap e UHC usam kits iniciais ainda não comparados com a referência; partidas e mapas selecionáveis continuam pendentes.
+
+A reorganização da hotbar foi conferida com cliques, Shift, teclas numéricas e arraste, incluindo os cinco itens específicos do Academy. Os testes também verificaram bloqueio de descarte e transferência para menus, corante no cursor sem duplicação e cooldown de três segundos da visibilidade. Esses testes de integração são separados dos 111 testes automatizados do projeto.

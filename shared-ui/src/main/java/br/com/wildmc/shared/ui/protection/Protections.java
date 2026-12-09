@@ -1,5 +1,6 @@
 package br.com.wildmc.shared.ui.protection;
 
+import br.com.wildmc.shared.ui.hotbar.InventoryReordering;
 import java.util.*;
 import org.bukkit.*;
 import org.bukkit.command.*;
@@ -126,6 +127,7 @@ public final class Protections implements Listener, CommandExecutor {
   @EventHandler
   public void click(InventoryClickEvent e) {
     if (enabled("inventory")
+        && !InventoryReordering.allows(e)
         && e.getWhoClicked() instanceof Player
         && !building((Player) e.getWhoClicked())) e.setCancelled(true);
   }
@@ -133,6 +135,7 @@ public final class Protections implements Listener, CommandExecutor {
   @EventHandler
   public void drag(InventoryDragEvent e) {
     if (enabled("inventory")
+        && !InventoryReordering.allows(e)
         && e.getWhoClicked() instanceof Player
         && !building((Player) e.getWhoClicked())) e.setCancelled(true);
   }

@@ -46,3 +46,12 @@ Os destinos são configurados em `walls-servers.solo`, `.duplas`, `.trios` e `.q
 
 O modelo público está em `wild-lobby/src/main/config/config/walls-servers.yml`; a implementação fica em `wild-lobby/src/main/java/br/com/wildmc/lobby/menu/WallsMenu.java`. Este menu não cria servidores nem partidas de Walls: os destinos precisam existir na configuração do proxy.
 A validação isolada em Spigot 1.8.8 conferiu os três tipos de clique no NPC, os 27 slots, nomes e lores com cores no NBT, as quantidades fixas, atualizações das quatro contagens, cancelamento de movimentação e os quatro pedidos de transferência.
+
+
+## Organização dos itens do lobby
+
+No Lobby, HG, Duels e Academy, os itens de acesso podem ser movidos pelo inventário pessoal usando cliques, arraste, Shift ou teclas numéricas. Crafting, slots de armadura e transferência dos itens para outros menus continuam bloqueados. As ações dos itens dependem de sua identificação, não da posição na hotbar. Ao entrar ou renascer, cada plugin entrega a disposição padrão; esta mudança não salva uma preferência de layout.
+
+Nos lobbys que oferecem visibilidade, o corante acompanha a posição escolhida e pode permanecer no cursor durante a reorganização, sem ser recriado no slot original. A alternância tem cooldown de três segundos, com aviso vermelho `Aguarde <tempo>s para fazer isso novamente.`. Tentativas durante a espera não alteram a visibilidade nem reiniciam o prazo. A regra de manter staff e criadores visíveis permanece ativa.
+
+A validação em Spigot 1.8.8 cobriu movimentação real por clique, Shift, teclas numéricas e arraste, os cinco itens específicos do Academy, uso do perfil após movê-lo, bloqueio de descarte e transferência para menus, corante no cursor sem duplicação e liberação da visibilidade após o cooldown.

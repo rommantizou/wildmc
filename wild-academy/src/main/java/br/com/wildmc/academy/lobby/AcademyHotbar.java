@@ -1,6 +1,7 @@
 package br.com.wildmc.academy.lobby;
 
 import br.com.wildmc.academy.WildAcademy;
+import br.com.wildmc.shared.ui.hotbar.InventoryReordering;
 import java.util.Arrays;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
@@ -110,12 +111,14 @@ public final class AcademyHotbar implements Listener {
         e.getClick() == ClickType.NUMBER_KEY && e.getHotbarButton() >= 0
             ? e.getWhoClicked().getInventory().getItem(e.getHotbarButton())
             : null;
-    if (locked(e.getCurrentItem()) || locked(e.getCursor()) || locked(key)) e.setCancelled(true);
+    if (!InventoryReordering.allows(e)
+        && (locked(e.getCurrentItem()) || locked(e.getCursor()) || locked(key)))
+      e.setCancelled(true);
   }
 
   @EventHandler
   public void drag(InventoryDragEvent e) {
-    if (locked(e.getOldCursor())) e.setCancelled(true);
+    if (locked(e.getOldCursor()) && !InventoryReordering.allows(e)) e.setCancelled(true);
   }
 
   @EventHandler

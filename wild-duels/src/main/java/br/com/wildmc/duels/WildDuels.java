@@ -2,6 +2,7 @@ package br.com.wildmc.duels;
 
 import br.com.wildmc.core.WildCorePlugin;
 import br.com.wildmc.core.service.data.PlayerDataService;
+import br.com.wildmc.duels.menu.DuelsPlayMenus;
 import br.com.wildmc.duels.npc.DuelsNpcs;
 import br.com.wildmc.duels.scoreboard.DuelsScoreboard;
 import br.com.wildmc.duels.service.DuelsActivity;
@@ -48,7 +49,9 @@ public final class WildDuels extends JavaPlugin {
     new FlightCommand(this, "wild.duels.fly").start();
     scoreboard = new DuelsScoreboard(this);
     scoreboard.start();
-    npcs = new DuelsNpcs(this);
+    DuelsPlayMenus sopa = new DuelsPlayMenus(this);
+    sopa.start();
+    npcs = new DuelsNpcs(this, sopa);
     npcs.start();
   }
 

@@ -41,7 +41,7 @@ O comando `/wnpc` é um alias de `/wdnpc` neste servidor. As modalidades são `s
 
 As nove texturas assinadas ficam em `wild-duels/src/main/config/config/npc-textures.yml`; Digger reutiliza a textura do Academy. Sumô tem modelo slim. As texturas fornecidas de Boxing, Digger, Fast Trap e Scrim têm modelo clássico; precisam de novos pares assinados com metadado slim para mudar os braços. O plugin preserva os valores assinados.
 
-Os NPCs usam as entidades e a detecção de cliques compartilhadas pelo Core. Os cliques esquerdo e direito respondem `Em breve.` até a implementação dos menus e partidas, sem registrar atividade na scoreboard. A validação isolada em Spigot 1.8.8 conferiu as propriedades das nove skins, cliques esquerdo/direito/interact-at, listagem, remoção, IDs e alias. As nove assinaturas também foram verificadas com a chave pública de sessão incluída no servidor.
+Os NPCs usam as entidades e a detecção de cliques compartilhadas pelo Core. Os cliques esquerdo e direito abrem os menus de modalidade, sem registrar atividade na scoreboard. A validação isolada em Spigot 1.8.8 conferiu as propriedades das nove skins, cliques esquerdo/direito/interact-at, listagem, remoção, IDs e alias. As nove assinaturas também foram verificadas com a chave pública de sessão incluída no servidor.
 
 ## Scoreboard e dados
 
@@ -78,3 +78,33 @@ Quando as partidas forem implementadas, o fluxo que confirma o início da modali
 
 Os testes cobrem as nove modalidades, estatísticas isoladas por modo, repetição sem duplicatas, ordem das duas últimas atividades e leitura sem gravação acidental. Registros inválidos são ignorados, e a escrita usa os IDs canônicos.
 A validação em Spigot 1.8.8 confirmou o padrão sem histórico, as nove chamadas de início de modalidade, a ordem das duas últimas jogadas, a ausência de duplicatas e piscadas em uma repetição, a independência entre jogadores e a persistência após reconectar. Esses inícios foram simulados apenas pelo auxiliar isolado de teste; nenhum comando ou menu de produção registra partidas neste estágio.
+
+
+## Menus de Sopa e Sumo
+
+Os NPCs de Sopa e Sumo abrem menus de 27 slots observados no servidor de referência. Sopa oferece Solo (sopa no slot 10) e Duplas (duas sopas no slot 11); Sumo oferece apenas Solo (laço no slot 10). Ambos exibem Selecionar mapa, em papel no slot 16, com a indicação de Rank Native. Os slots desta seção são índices internos, começando em zero.
+
+O seletor mantém a mensagem observada `O seletor de mapas ainda não está disponível.`. Na referência, as opções Solo/Duplas entram diretamente na sala, sem outro submenu. Nesta implementação, as opções informam que as partidas ainda não estão disponíveis, preservam o inventário aberto e não alteram o histórico de atividade. Não há fila ou partida simulada. Os demais menus seguem a configuração descrita abaixo.
+
+Os testes isolados em Spigot 1.8.8 validaram abertura por clique esquerdo, direito e interact-at, títulos, slots, materiais, quantidades, lores, respostas dos botões e proteção do inventário nos dois menus.
+
+
+## Opções das nove modalidades
+
+Todos os menus têm 27 slots e Selecionar mapa no índice 16. As opções de jogar começam no índice 10; a quantidade do item é 1 para Solo, 2 para Duplas e 4 para Quartetos. Modalidades com editor têm uma bigorna no índice 15.
+
+| Modalidade | Ícone | Equipes | Editor |
+| --- | --- | --- | --- |
+| Sopa | Sopa | Solo, Duplas | Não |
+| Sumo | Laço | Solo | Não |
+| Gladiator | Grades de ferro | Solo, Duplas | Sim |
+| Simulator | Teia | Solo, Duplas | Sim |
+| Digger | Ovo do dragão | Solo | Sim |
+| Fast Trap | Parede de pedregulho | Solo | Sim |
+| UHC | Maçã dourada | Solo, Duplas, Quartetos | Sim |
+| Scrim | Bigorna | Solo | Sim |
+| Boxing | Espada de diamante | Solo | Não |
+
+O editor usa o formato do Academy: 54 slots, faixa separadora de vidro, dois cliques para trocar posições, redefinir (48), voltar (49) e salvar (50). Os formatos são persistidos pelo Core em `duels-kit-layouts`, usando o ID da modalidade como chave. Salvar e voltar retornam ao menu de origem. Itens do editor não podem ser retirados para o inventário pessoal. Sair sem salvar descarta as alterações; redefinir só é persistido ao salvar.
+
+`shared-ui/kit/KitDefaults` concentra os kits já existentes do Academy, preservando seus layouts. Gladiator, Simulator, Digger e Scrim reutilizam esses modelos. Fast Trap usa inicialmente o modelo de Arena Build, e UHC usa uma composição inicial de combate; esses dois kits não foram conferidos no servidor de referência. A implementação das partidas permanece pendente; selecionar Solo/Duplas/Quartetos informa essa indisponibilidade.

@@ -69,7 +69,7 @@ flowchart TD
 | **wild-proxy-core** | MOTD, roteamento entre servidores, identificação/autenticação premium e party da network. |
 | **wild-login** | Registro e login de contas offline, spawn e restrições durante a autenticação. |
 | **wild-lobby** | Spawn, hotbar, menus, NPCs, scoreboard, visibilidade e proteções do Lobby. |
-| **wild-duels** | Cinco lobbys de Duels, nove NPCs de modalidades, scoreboard por atividade e sistemas compartilhados de lobby. |
+| **wild-duels** | Cinco lobbys de Duels, nove NPCs com menus, editores de inventário, scoreboard por atividade e sistemas compartilhados de lobby. |
 | **wild-hg** | Cinco lobbys de HG, scoreboard, NPCs de modalidades, rankings de HG/Scrim e pódio Top XP com skins. |
 | **wild-academy** | Lobby do Academy, menus de treino, editor de kits, estatísticas, XP, ranks e hologramas de leaderboard. |
 | **shared-platform** | Entidades visuais, detecção de cliques, NPCs e apresentação de leaderboards, incluídos no JAR do Core. |
@@ -176,7 +176,7 @@ As partidas de HG/Scrim e o sistema de clans ainda não estão implementados. O 
 
 ### Duels
 
-Nove NPCs de modalidades com skins assinadas, IDs persistentes e comandos de posicionamento e remoção. Cinco lobbys com scoreboard das duas últimas modalidades jogadas (Gladiator e Digger como padrão), voo, hotbar, perfil, bússola, visibilidade e seletor de lobbies. Dano, fome, mobs e clima são protegidos. Os dados são compartilhados pelo Core. Os NPCs ainda respondem `Em breve.`; menus de modalidades, partidas e cálculo de Elo permanecem pendentes. Veja [Duels](docs/duels.md).
+Nove NPCs de modalidades com skins assinadas, IDs persistentes e comandos de posicionamento e remoção. Cinco lobbys com scoreboard das duas últimas modalidades jogadas (Gladiator e Digger como padrão), voo, hotbar, perfil, bússola, visibilidade e seletor de lobbies. Dano, fome, mobs e clima são protegidos. Os dados são compartilhados pelo Core. Os nove NPCs abrem menus de modalidade, com opções Solo, Duplas e Quartetos conforme o modo. Seis modalidades oferecem editor de inventário com formatos salvos pelo Core. Partidas, seleção de mapas e cálculo de Elo permanecem pendentes. Veja [Duels](docs/duels.md).
 
 ### Academy
 
