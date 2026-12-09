@@ -1,8 +1,15 @@
 package br.com.wildmc.academy;
 
+import br.com.wildmc.academy.damage.DamageTraining;
+import br.com.wildmc.academy.leaderboard.AcademyLeaderboards;
+import br.com.wildmc.academy.lobby.AcademyHotbar;
+import br.com.wildmc.academy.lobby.AcademyLobbyProtection;
+import br.com.wildmc.academy.menu.AcademyKitMenus;
+import br.com.wildmc.academy.npc.AcademyNpcs;
+import br.com.wildmc.academy.rank.AcademyRanks;
 import br.com.wildmc.core.WildCorePlugin;
-import br.com.wildmc.shared.ui.GameSelector;
-import br.com.wildmc.shared.ui.ProfileMenus;
+import br.com.wildmc.shared.ui.navigation.GameSelector;
+import br.com.wildmc.shared.ui.profile.ProfileMenus;
 import java.sql.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -16,13 +23,21 @@ import org.bukkit.scoreboard.*;
 
 public final class WildAcademy extends JavaPlugin implements Listener {
   private WildCorePlugin core;
-  AcademyKitMenus kitMenus;
+  private AcademyKitMenus kitMenus;
   private AcademyLeaderboards leaderboards;
-  DamageTraining damageTraining;
+  private DamageTraining damageTraining;
   private ExecutorService database;
   private Runnable unregisterTransfer;
   private final Map<UUID, Stats> stats = new HashMap<>();
   private final Map<UUID, Board> boards = new HashMap<>();
+
+  public AcademyKitMenus kitMenus() {
+    return kitMenus;
+  }
+
+  public boolean allowsTrainingDamage(org.bukkit.event.entity.EntityDamageEvent event) {
+    return damageTraining != null && damageTraining.allowsDamage(event);
+  }
 
   @Override
   public void onEnable() {
@@ -54,7 +69,7 @@ public final class WildAcademy extends JavaPlugin implements Listener {
       return;
     }
     new AcademyRanks(this);
-    new br.com.wildmc.shared.ui.FlightCommand(this, "wild.academy.fly").start();
+    new br.com.wildmc.shared.ui.flight.FlightCommand(this, "wild.academy.fly").start();
     new AcademyNpcs(this).start();
     new AcademyHotbar(this).start();
     kitMenus = new AcademyKitMenus(this);
@@ -64,7 +79,7 @@ public final class WildAcademy extends JavaPlugin implements Listener {
     damageTraining = new DamageTraining(this);
     unregisterTransfer =
         core.services()
-            .get(br.com.wildmc.core.service.PlayerDataService.class)
+            .get(br.com.wildmc.core.service.data.PlayerDataService.class)
             .onTransfer(
                 player -> {
                   damageTraining.prepareTransfer(player);
@@ -175,7 +190,7 @@ public final class WildAcademy extends JavaPlugin implements Listener {
     return saved;
   }
 
-  void executeDatabase(Runnable task) {
+  public void executeDatabase(Runnable task) {
     database.execute(task);
   }
 
@@ -329,16 +344,16 @@ public final class WildAcademy extends JavaPlugin implements Listener {
     boards.clear();
   }
 
-  long coins(Player player) {
+  public long coins(Player player) {
     Stats data = stats.get(player.getUniqueId());
     return data == null ? 0 : data.coins;
   }
 
-  boolean statsReady(Player player) {
+  public boolean statsReady(Player player) {
     return stats.containsKey(player.getUniqueId());
   }
 
-  void damageDefeat(Player player) {
+  public void damageDefeat(Player player) {
     Stats data = stats.get(player.getUniqueId());
     if (data == null) return;
     data.deaths++;

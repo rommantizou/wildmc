@@ -52,6 +52,11 @@ public final class LeaderboardDisplay implements AutoCloseable {
     return state.category();
   }
 
+  public void category(String category) {
+    state.category(category);
+    render();
+  }
+
   public Hologram body() {
     return body;
   }

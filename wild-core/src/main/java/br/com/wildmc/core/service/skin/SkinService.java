@@ -1,7 +1,7 @@
 package br.com.wildmc.core.service.skin;
 
 import br.com.wildmc.core.WildCorePlugin;
-import br.com.wildmc.core.service.PlayerDataService;
+import br.com.wildmc.core.service.data.PlayerDataService;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;

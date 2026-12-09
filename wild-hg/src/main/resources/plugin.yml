@@ -1,0 +1,41 @@
+name: wild-hg
+version: 0.1.0-SNAPSHOT
+main: br.com.wildmc.hg.WildHg
+depend: [wild-core]
+author: WildMC
+commands:
+  fly:
+    description: Alterna o voo no lobby do HG.
+  perfil:
+    description: Abre o perfil.
+  prefs:
+    description: Abre suas preferências.
+  skin:
+    description: Abre a biblioteca de skins.
+  statistics:
+    description: Abre suas estatísticas.
+    aliases: [stats]
+  wsetlobby:
+    description: Define o spawn do lobby do HG.
+    permission: wild.hg.setspawn
+  whnpc:
+    description: Gerencia os NPCs do HG.
+    aliases: [wnpc]
+    permission: wild.hg.npc
+  whlb:
+    description: Gerencia as leaderboards do HG.
+    permission: wild.hg.leaderboard
+  wbuild:
+    description: Alterna o modo de construção.
+    permission: wild.hg.build
+permissions:
+  wild.hg.leaderboard:
+    default: op
+  wild.hg.fly:
+    default: op
+  wild.hg.setspawn:
+    default: op
+  wild.hg.npc:
+    default: op
+  wild.hg.build:
+    default: op

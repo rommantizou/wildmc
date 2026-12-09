@@ -31,3 +31,7 @@ Não foram enviados convites a terceiros no servidor de referência.
 Validação: quatro testes automatizados cobrem convite, party privada/pública,
 expulsão, permissões de líder e transferência de liderança.
 Ainda é necessária validação entre dois clientes conectados ao proxy real.
+
+## Localização nas sources
+
+O serviço do proxy fica em `wild-proxy-core/src/main/java/br/com/wildmc/proxy/party`. A ponte Spigot fica em `wild-core/src/main/java/br/com/wildmc/core/service/party`. Veja o [mapa dos pacotes](architecture.md).

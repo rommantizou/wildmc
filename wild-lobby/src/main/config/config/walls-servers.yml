@@ -1,0 +1,5 @@
+walls-servers:
+  solo: walls-solo
+  duplas: walls-duplas
+  trios: walls-trios
+  quartetos: walls-quartetos

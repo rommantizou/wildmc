@@ -1,6 +1,3 @@
 arena:
   enabled: false
   world: world
-  height:
-    min: 0
-    max: 255

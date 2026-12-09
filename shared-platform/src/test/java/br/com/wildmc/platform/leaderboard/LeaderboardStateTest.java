@@ -51,8 +51,8 @@ public class LeaderboardStateTest {
   public void missingRowsUseYellowPositionAndEmptyPlayerTextOnEveryPage() {
     LeaderboardState state = new LeaderboardState(categories, 10, 10);
     for (int i = 0; i < 9; i++) state.nextPage();
-    assertEquals("§e91. §8Sem jogador...", state.lines().get(2));
-    assertEquals("§e100. §8Sem jogador...", state.lines().get(11));
+    assertEquals("§e91. §c...", state.lines().get(2));
+    assertEquals("§e100. §c...", state.lines().get(11));
   }
 
   @Test

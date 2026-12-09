@@ -41,9 +41,9 @@ public final class WildCorePlugin extends JavaPlugin {
   private DatabaseManager database;
   private ServiceRegistry services;
   private br.com.wildmc.core.shop.ShopService shop;
-  private br.com.wildmc.core.service.PlayerDataService playerData;
+  private br.com.wildmc.core.service.data.PlayerDataService playerData;
   private br.com.wildmc.core.service.skin.SkinService skins;
-  private br.com.wildmc.core.service.TagService tags;
+  private br.com.wildmc.core.service.tag.TagService tags;
   private br.com.wildmc.platform.entity.SharedEntities entities;
 
   @Override
@@ -60,11 +60,11 @@ public final class WildCorePlugin extends JavaPlugin {
       database.initializeSchema();
       services.register(DatabaseManager.class, database);
       services.register(
-          br.com.wildmc.core.service.PlayerSuffixService.class,
-          new br.com.wildmc.core.service.PlayerSuffixService());
-      playerData = new br.com.wildmc.core.service.PlayerDataService(this);
-      services.register(br.com.wildmc.core.service.PlayerDataService.class, playerData);
-      new br.com.wildmc.core.service.DataTransferListener(this, playerData);
+          br.com.wildmc.core.service.tag.PlayerSuffixService.class,
+          new br.com.wildmc.core.service.tag.PlayerSuffixService());
+      playerData = new br.com.wildmc.core.service.data.PlayerDataService(this);
+      services.register(br.com.wildmc.core.service.data.PlayerDataService.class, playerData);
+      new br.com.wildmc.core.service.data.DataTransferListener(this, playerData);
       skins = new br.com.wildmc.core.service.skin.SkinService(this);
       services.register(br.com.wildmc.core.service.skin.SkinService.class, skins);
       entities = new br.com.wildmc.platform.entity.SharedEntities(this);
@@ -72,19 +72,19 @@ public final class WildCorePlugin extends JavaPlugin {
       shop = new br.com.wildmc.core.shop.ShopService(this);
       services.register(br.com.wildmc.core.shop.ShopService.class, shop);
       shop.start();
-      new br.com.wildmc.core.service.PartyBridge(this).start();
-      new br.com.wildmc.core.service.TabService(this).start();
-      new br.com.wildmc.core.service.BossBarService(this).start();
-      new br.com.wildmc.core.service.BroadcastService(this).start();
+      new br.com.wildmc.core.service.party.PartyBridge(this).start();
+      new br.com.wildmc.core.service.display.TabService(this).start();
+      new br.com.wildmc.core.service.display.BossBarService(this).start();
+      new br.com.wildmc.core.service.broadcast.BroadcastService(this).start();
       org.bukkit.command.CommandMap commandMap =
           (org.bukkit.command.CommandMap)
               getServer().getClass().getMethod("getCommandMap").invoke(getServer());
       getServer()
           .getPluginManager()
           .registerEvents(new br.com.wildmc.core.listener.CommandErrorListener(commandMap), this);
-      services.register(br.com.wildmc.core.service.RankService.class, player -> "§7Membro");
-      tags = new br.com.wildmc.core.service.TagService(this);
-      services.register(br.com.wildmc.core.service.TagService.class, tags);
+      services.register(br.com.wildmc.core.service.tag.RankService.class, player -> "§7Membro");
+      tags = new br.com.wildmc.core.service.tag.TagService(this);
+      services.register(br.com.wildmc.core.service.tag.TagService.class, tags);
       tags.start();
       Class.forName("org.spigotmc.SpigotConfig").getField("tabComplete").setInt(null, 0);
       if (getConfig().getBoolean("features.disable-achievements", true)) {

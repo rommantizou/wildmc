@@ -55,3 +55,7 @@ Pedidos e ranks sobrevivem a reinícios. Reembolsos, contestações e revogaçã
 Os testes verificam requisição Pix e repetição com corpo/chave idênticos, bloqueio de respostas inconsistentes e de pagamentos de teste, e leitura do QR Code renderizado em 128 × 128. O teste HTTP usa servidor local, sem transações no Mercado Pago.
 
 Integração baseada na [documentação oficial de Pix com Orders](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/payment-integration/websites/pix) e no [teste oficial de Pix](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/integration-test/pix).
+
+## Localização nas sources
+
+Pagamentos e entrega ficam em `wild-core/src/main/java/br/com/wildmc/core/shop`. Menus, livros, cupons e mapa Pix ficam em `wild-lobby/src/main/java/br/com/wildmc/lobby/shop`. Veja o [mapa dos pacotes](architecture.md).

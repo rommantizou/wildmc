@@ -1,5 +1,10 @@
 package br.com.wildmc.proxy;
 
+import br.com.wildmc.proxy.auth.LoginGateway;
+import br.com.wildmc.proxy.network.DataHandoff;
+import br.com.wildmc.proxy.network.LobbyRouting;
+import br.com.wildmc.proxy.network.ServerTransfers;
+import br.com.wildmc.proxy.party.PartyService;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -21,7 +26,7 @@ public final class WildProxyCore extends Plugin implements Listener {
   private String motd;
   private DataHandoff handoff;
 
-  boolean transferring(net.md_5.bungee.api.connection.ProxiedPlayer player) {
+  public boolean transferring(net.md_5.bungee.api.connection.ProxiedPlayer player) {
     return handoff != null && handoff.pending(player);
   }
 
@@ -96,7 +101,7 @@ public final class WildProxyCore extends Plugin implements Listener {
     if (player.getServer() != event.getSender()) return;
     try {
       String name = new DataInputStream(new ByteArrayInputStream(event.getData())).readUTF();
-      if (!name.matches("lobby(?:-[2-5])?")) return;
+      if (!name.matches("(?:lobby(?:-[2-5])?|hg(?:-[2-5])?)")) return;
       net.md_5.bungee.api.config.ServerInfo target = getProxy().getServerInfo(name);
       if (target == null) {
         offline(player);

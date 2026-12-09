@@ -1,0 +1,6 @@
+lobby-id: 1
+lobby-count: 5
+lobby-prefix: hg
+lobby-label: HG Lobby
+lobby-capacity: 30
+void-y: 0

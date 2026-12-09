@@ -27,3 +27,7 @@ O protocolo não faz replicação contínua entre caches de jogadores online em 
 No encerramento normal, o Core aguarda a fila por até 20 segundos antes de fechar o pool. Se o prazo for ultrapassado, registra um erro explícito. Uma interrupção forçada do processo pode perder alterações ainda não confirmadas; a fila fica em memória.
 
 Atualize o proxy, o Core em todos os backends e os plugins Lobby e Academy juntos, com a network desligada. Preserve as pastas de dados e as credenciais existentes. Não use `/reload`.
+
+## Localização nas sources
+
+Os serviços estão em `wild-core/src/main/java/br/com/wildmc/core/service/data` e os repositórios em `core/database`. A confirmação no proxy fica em `wild-proxy-core/src/main/java/br/com/wildmc/proxy/network`. Veja o [mapa dos pacotes](architecture.md).

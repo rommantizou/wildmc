@@ -78,8 +78,7 @@ public final class LeaderboardState {
     List<String> rows = results.getOrDefault(category(), Collections.emptyList());
     for (int i = 0; i < pageSize; i++) {
       int index = page * pageSize + i;
-      lines.add(
-          "§e" + (index + 1) + ". " + (index < rows.size() ? rows.get(index) : "§8Sem jogador..."));
+      lines.add("§e" + (index + 1) + ". " + (index < rows.size() ? rows.get(index) : "§c..."));
     }
     return lines;
   }

@@ -1,5 +1,13 @@
 # Validação da network
 
+## Versão atual
+
+A atualização de 8 de dezembro de 2026 inclui 102 testes automatizados. A preparação do commit usa uma compilação limpa dos seis plugins, sem o módulo local incompleto de outro projeto.
+
+As integrações do HG verificaram cinco destinos, scoreboard, rankings Top 100, dez páginas, cliques, seletor HG/Scrim e o pódio de XP com skins e persistência. O menu Walls foi conferido em Spigot 1.8.8. O instalador de plugins foi exercitado em pastas isoladas para validar os caminhos, backups, cópias pendentes e hashes. Os detalhes e limites estão em [HG](hg.md), [menus](menus.md) e [pastas da Network](network.md).
+
+## Validação inicial da base
+
 Validação realizada em 8 de dezembro de 2026, após as quatro etapas de revisão da base.
 
 ## Ambiente
@@ -67,3 +75,11 @@ A execução foi funcional, com poucas contas simultâneas. Não constitui um te
 O conjunto implantado deve manter o Core atualizado em todos os backends, junto dos plugins de cada servidor e do proxy. Os arquivos de configuração, mapas, IDs e posições existentes devem ser preservados. Inicie os backends antes de liberar o acesso pelo proxy e faça atualizações com encerramento normal, sem `/reload`.
 
 Os detalhes dos serviços estão em [Persistência](persistence.md), [Skins](skins.md), [Entidades](entities.md) e [Menus](menus.md).
+
+## Reorganização dos pacotes
+
+Após a validação inicial de 90 testes, a suíte passou a ter 100 testes com as verificações do grupo HG, da scoreboard e dos rankings. A organização atual separa os sistemas em pacotes e mantém os testes nos mesmos pacotes das classes testadas. A compilação limpa verifica que nenhuma classe do caminho antigo é necessária. O mapa está em [Organização do código](architecture.md).
+
+Os testes de integração do HG e os limites do ranking de clans estão descritos em [HG](hg.md). As validações históricas acima não representam partidas HG completas nem cobranças reais.
+
+A compilação limpa da reorganização executou os 100 testes sem falhas. Os JARs foram inspecionados para confirmar os 52 caminhos novos e a ausência das classes nos caminhos antigos. Uma inicialização isolada de Core e HG confirmou o carregamento, a recuperação dos cinco hologramas e do modo Scrim salvo, além da abertura de perfil, preferências, estatísticas e skins.

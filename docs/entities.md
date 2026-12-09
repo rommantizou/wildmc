@@ -1,6 +1,6 @@
 # NPCs, hologramas e leaderboards
 
-`shared-platform` reúne a implementação de entidades visuais do Spigot 1.8.8. O módulo é incluído no JAR do Core. Lobby e Academy usam suas classes pelo Core, sem instalar outro plugin nem carregar cópias dessa implementação.
+`shared-platform` reúne a implementação de entidades visuais do Spigot 1.8.8. O módulo é incluído no JAR do Core. Lobby, Academy e HG usam suas classes pelo Core, sem instalar outro plugin nem carregar cópias dessa implementação.
 
 ## Responsabilidades
 
@@ -32,3 +32,7 @@ A inicialização remove os ArmorStands antigos de leaderboard cujos UUIDs estav
 ## Validação
 
 Os testes automatizados cobrem geometria do texto, interceptação de pacotes, IDs e posições dos NPCs, categorias e paginação. A validação de integração usa um Spigot 1.8.8 e banco isolados para conferir os pacotes reais de interação, exibição e remoção. O código NMS é específico de `v1_8_R3`; outras versões precisam de um adaptador próprio.
+
+## Localização nas sources
+
+A base está em `shared-platform/src/main/java/br/com/wildmc/platform/entity` e `leaderboard`. As integrações específicas ficam nos pacotes `npc` e `leaderboard` do Academy e HG, e no pacote `npc` do Lobby. Veja o [mapa dos pacotes](architecture.md).

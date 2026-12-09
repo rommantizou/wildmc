@@ -1,6 +1,7 @@
 package br.com.wildmc.login;
 
 import br.com.wildmc.core.WildCorePlugin;
+import br.com.wildmc.login.auth.Passwords;
 import java.io.*;
 import java.sql.*;
 import java.util.*;

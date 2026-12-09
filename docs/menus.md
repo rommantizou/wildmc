@@ -4,7 +4,7 @@
 
 `shared-platform` é incluído no Core. Sua classe `MenuItems` centraliza a criação dos itens usados nos menus de perfil, seletor de jogos, loja e Academy. As sobrecargas mantêm material, quantidade, durabilidade, nome e lore. O contador visual de jogadores também fica nessa classe, pois o protocolo 1.8 precisa preservar a quantidade zero no ItemStack nativo. O contador cria uma cópia e não altera o item original.
 
-Não é necessário instalar outro plugin. Lobby e Academy dependem da mesma base disponibilizada pelo Core.
+Não é necessário instalar outro plugin. Lobby, Academy e HG dependem da mesma base disponibilizada pelo Core.
 
 ## Responsabilidades dos menus
 
@@ -33,3 +33,16 @@ Os modelos de configuração continuam em `src/main/config`, com as mesmas chave
 ## Validação
 
 Os testes automatizados verificam padrões, destinos independentes, configuração substituída, mundos vazios e limites do Damage. A integração em Spigot 1.8.8 verifica metadados e contadores dos itens, preferências, aliases, botões de retorno, seleção de kits e o ciclo do mapa do Pix com dados simulados. Essa simulação não realiza cobrança nem comprova a integração com Mercado Pago.
+
+## Localização nas sources
+
+Os componentes compartilhados estão em `shared-ui/src/main/java/br/com/wildmc/shared/ui/profile` e `navigation`. Menus do Academy ficam em `academy/menu` e `academy/damage`; a loja visual fica em `lobby/shop`. Veja o [mapa dos pacotes](architecture.md).
+
+## Menu do NPC Walls
+
+O NPC Walls do Lobby abre um menu de três linhas chamado `Walls`. Solo, Duplas, Trios e Quartetos ficam nas posições 11, 13, 15 e 17, com picaretas de diamante em quantidades de 1 a 4. Os nomes são verdes, a chamada para jogar é amarela e a contagem de jogadores é cinza. Os demais slots permanecem vazios; os itens não podem ser retirados ou movidos.
+
+Os destinos são configurados em `walls-servers.solo`, `.duplas`, `.trios` e `.quartetos`. Os padrões são `walls-solo`, `walls-duplas`, `walls-trios` e `walls-quartetos`. As contagens vêm do proxy e são consultadas ao abrir o menu e a cada cinco segundos. A seleção usa a ponte `wild:connect`, que informa `O servidor <nome> está desligado.` quando o destino não está disponível.
+
+O modelo público está em `wild-lobby/src/main/config/config/walls-servers.yml`; a implementação fica em `wild-lobby/src/main/java/br/com/wildmc/lobby/menu/WallsMenu.java`. Este menu não cria servidores nem partidas de Walls: os destinos precisam existir na configuração do proxy.
+A validação isolada em Spigot 1.8.8 conferiu os três tipos de clique no NPC, os 27 slots, nomes e lores com cores no NBT, as quantidades fixas, atualizações das quatro contagens, cancelamento de movimentação e os quatro pedidos de transferência.

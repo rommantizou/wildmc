@@ -6,3 +6,4 @@ include 'wild-login'
 include 'wild-academy'
 include 'shared-platform'
 
+include 'wild-hg'

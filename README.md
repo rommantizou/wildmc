@@ -6,7 +6,7 @@
 
 **Network de minigames para Minecraft 1.8.8 — monorepo BungeeCord + Spigot.**
 
-Serviços centralizados no Core, persistência em MySQL e módulos dedicados à autenticação, aos lobbys e ao Academy.
+Serviços centralizados no Core, persistência em MySQL e módulos dedicados à autenticação, aos lobbys, ao Academy e ao Hunger Games.
 
 ![Java](https://img.shields.io/badge/Java-8%20%7C%2021-orange)
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.8.8-62B47A)
@@ -25,9 +25,11 @@ Esta é uma versão inicial em desenvolvimento. A presença de um menu, NPC ou p
 
 - [Arquitetura](#arquitetura)
 - [Estrutura do repositório](#estrutura-do-repositório)
+- [Organização dos sistemas](docs/architecture.md)
 - [Sistemas disponíveis](#sistemas-disponíveis)
 - [Requisitos e compilação](#requisitos-e-compilação)
 - [Instalação da network](#instalação-da-network)
+- [Pastas e atualização dos servidores](docs/network.md)
 - [Configurações e credenciais](#configurações-e-credenciais)
 - [Comandos principais](#comandos-principais)
 - [Dados compartilhados](#dados-compartilhados)
@@ -43,14 +45,18 @@ flowchart TD
     Proxy --> Login[Login + wild-login + wild-core]
     Proxy --> Lobby[Lobbys + wild-lobby + wild-core]
     Proxy --> Academy[Academy Lobby + wild-academy + wild-core]
+    Proxy --> HG[HG Lobby 1 a 5 + wild-hg + wild-core]
     Login --> Database[(MySQL wildmc)]
     Lobby --> Database
     Academy --> Database
+    HG --> Database
     Shared[Código shared-ui] -. compilado em .-> Lobby
     Shared -. compilado em .-> Academy
+    Shared -. compilado em .-> HG
     Platform[shared-platform] -. incluído no Core .-> Login
     Platform -. incluído no Core .-> Lobby
     Platform -. incluído no Core .-> Academy
+    Platform -. incluído no Core .-> HG
 ```
 
 | Componente | Responsabilidade |
@@ -59,9 +65,10 @@ flowchart TD
 | **wild-proxy-core** | MOTD, roteamento entre servidores, identificação/autenticação premium e party da network. |
 | **wild-login** | Registro e login de contas offline, spawn e restrições durante a autenticação. |
 | **wild-lobby** | Spawn, hotbar, menus, NPCs, scoreboard, visibilidade e proteções do Lobby. |
+| **wild-hg** | Cinco lobbys de HG, scoreboard, NPCs de modalidades, rankings de HG/Scrim e pódio Top XP com skins. |
 | **wild-academy** | Lobby do Academy, menus de treino, editor de kits, estatísticas, XP, ranks e hologramas de leaderboard. |
 | **shared-platform** | Entidades visuais, detecção de cliques, NPCs e apresentação de leaderboards, incluídos no JAR do Core. |
-| **shared-ui** | Implementação única de perfil, skins, seletor de jogos e fly, compilada nos plugins Lobby e Academy. |
+| **shared-ui** | Perfil, skins, navegação, hotbar, visibilidade, proteções e fly, compilados nos plugins que os utilizam. |
 
 O Core é obrigatório nos servidores Spigot. Se o banco não puder ser inicializado, o servidor não continua operando com dados incompletos.
 
@@ -74,6 +81,7 @@ O plugin do proxy é instalado apenas no BungeeCord. Os módulos `shared-ui` e `
 ├── wild-core/
 ├── wild-proxy-core/
 ├── wild-login/
+├── wild-hg/
 ├── wild-lobby/
 ├── wild-academy/
 │   └── src/
@@ -86,6 +94,10 @@ O plugin do proxy é instalado apenas no BungeeCord. Os módulos `shared-ui` e `
 ├── shared-ui/
 │   └── src/main/java/        Interfaces e comandos compartilhados
 ├── docs/
+│   ├── architecture.md
+│   ├── hg.md
+│   ├── academy.md
+│   ├── network.md
 │   ├── validation.md
 │   ├── menus.md
 │   ├── entities.md
@@ -93,15 +105,18 @@ O plugin do proxy é instalado apenas no BungeeCord. Os módulos `shared-ui` e `
 │   ├── skins.md
 │   ├── party.md
 │   └── shop.md
+├── config/network-servers.json  Caminhos e plugins dos servidores locais
+├── scripts/deploy-plugins.ps1   Instalação dos JARs na Network
 ├── libs/                     Dependências locais; binários ignorados pelo Git
 ├── gradle/wrapper/
 ├── build.gradle
 ├── settings.gradle
 ├── gradlew
 ├── gradlew.bat
-├── .env.example
 └── .gitignore
 ```
+
+As classes estão agrupadas por sistema dentro de `src/main/java/br/com/wildmc/`: `damage`, `menu`, `npc`, `leaderboard`, `shop`, `auth`, `network` e outros pacotes conforme o módulo. Os testes seguem os mesmos pacotes em `src/test/java`. Consulte o [mapa completo dos sistemas](docs/architecture.md).
 
 A estrutura `src` exemplificada no Academy também é usada nos demais módulos, conforme suas necessidades. A pasta `build` é gerada pelo Gradle e não faz parte dos arquivos versionados.
 
@@ -138,6 +153,19 @@ As tags atualizam os times quando a aparência muda ou uma scoreboard é substit
 - Perfil, preferências, estatísticas e biblioteca de skins.
 - Visibilidade de jogadores e fly conforme o acesso.
 - Loja com menus de planos, benefícios, cupons e pedidos.
+- NPC Walls com seleção de Solo, Duplas, Trios e Quartetos, contadores e destinos configuráveis.
+
+### HG
+
+- Cinco lobbys independentes com spawn, hotbar, perfil, fly e proteções.
+- NPCs de HG, Scrim e Eventos, com texturas assinadas e horários do Scrim.
+- Scoreboard de wins, kills, moedas e jogadores.
+- Rankings Top 100 de Clans, XP, Kills e Wins, divididos em dez páginas.
+- Seletor separado entre HG Mix e Scrim, com atualização dos quatro rankings.
+- Pódio dos três maiores valores de XP do HG, com nome, EXP e skin do jogador.
+- Textura padrão para lugares vazios e cache persistente de skins.
+
+As partidas de HG/Scrim e o sistema de clans ainda não estão implementados. O ranking de clans aguarda dados reais. Veja [o guia do HG](docs/hg.md) para comandos, dados e limites.
 
 ### Academy
 
@@ -150,11 +178,9 @@ As tags atualizam os times quando a aparência muda ou uma scoreboard é substit
 - Holograma seletor independente para Ranking, Kills e Max. Streak.
 - Bloqueio de dano e clima fixo no mundo do lobby.
 
-Para selecionar o chão do Damage por blocos, use `/wdamage selecionar`. Clique com o botão esquerdo em cada bloco do chão que deve fazer parte da arena; o botão direito remove aquela coluna. Não há preenchimento automático entre os blocos: os recuos e espaços não marcados ficam de fora. As partículas mostram as bordas no nível do chão clicado. `/wdamage selecionar` novamente pausa os cliques, `/wdamage desfazer` remove o último bloco da seleção e `/wdamage limpar` descarta o rascunho. Defina `/wdamage saida` fora da área e use `/wdamage salvar` para ativar. A altura continua configurável e a seleção fica salva após reiniciar.
+O Damage funciona dentro do Academy-lobby: a entrada na região entrega o kit e inicia o treino com as opções escolhidas no NPC. A morte conta nas estatísticas, desconta 2 XP e devolve o jogador à saída com seu inventário anterior.
 
-Para configurar o Damage por contorno, use `/wdamage ponto` em cada canto do contorno, na ordem, e `/wdamage salvar` para fechar a seleção. O polígono respeita recuos e áreas em L ou U. Use `/wdamage desfazer` para retirar o último ponto, `/wdamage limpar` para reiniciar a seleção e `/wdamage visualizar` para conferir o contorno com partículas. Para áreas retangulares, `/wdamage pos1` e `/wdamage pos2` continuam disponíveis. A seleção cobre toda a altura por padrão; `/wdamage altura <min> <max>` limita esse intervalo e `/wdamage altura auto` restaura a altura completa. Defina `/wdamage saida` fora da arena antes de salvar.
-
-A configuração fica em `plugins/wild-academy/damage-arena.yml`. O treino começa automaticamente quando um jogador em sobrevivência entra na região; sair dela ou usar `/wdamage sair` encerra a sessão. Ao morrer, o jogador recebe um efeito de raio, retorna à saída e recupera seus itens anteriores. A morte conta na score, zera a sequência de abates e desconta 2 XP do ranking, permitindo saldo negativo. O chat mostra `Você morreu.` e `-2 XP` em vermelho. Os recordes ficam nos dados compartilhados do jogador.
+A seleção aceita blocos individuais, contorno por pontos ou retângulo. Cada seleção cobre a coluna vertical completa, sem comando de altura. Os passos de configuração estão em [Academy e Damage](docs/academy.md).
 
 ### Loja e pagamentos
 
@@ -168,7 +194,7 @@ Preços e textos são exemplos configuráveis. Benefícios ainda sem implementa�
 | --- | --- |
 | JDK 21 | Executar o Gradle e compilar a API do proxy usada pelo projeto. |
 | JDK 8 | Toolchain dos plugins Spigot 1.8.8. |
-| Spigot 1.8.8 | Ambiente dos servidores de Login, Lobby e Academy. |
+| Spigot 1.8.8 | Ambiente dos servidores de Login, Lobby, Academy e HG. |
 | BungeeCord compatível | Proxy e bibliotecas correspondentes à distribuição escolhida. |
 | MySQL/MariaDB | Persistência compartilhada. |
 
@@ -196,6 +222,7 @@ build/release/plugins/
 ├── wild-proxy-core.jar
 ├── wild-login.jar
 ├── wild-lobby.jar
+├── wild-hg.jar
 └── wild-academy.jar
 ```
 
@@ -213,12 +240,13 @@ Para executar somente os testes:
 | --- | --- |
 | Proxy | `wild-proxy-core.jar` |
 | Login | `wild-core.jar` + `wild-login.jar` |
-| Lobby e demais lobbys | `wild-core.jar` + `wild-lobby.jar` |
-| Academy-lobby | `wild-core.jar` + `wild-academy.jar` |
+| `Lobbies/Lobby-1` a `Lobby-5` | `wild-core.jar` + `wild-lobby.jar` |
+| `Academy/Academy-lobby` | `wild-core.jar` + `wild-academy.jar` |
+| `HG/HG-1` a `HG-5` | `wild-core.jar` + `wild-hg.jar` |
 
 1. Prepare o banco `wildmc` e um usuário próprio para a aplicação.
 2. Configure o mesmo banco nos servidores Spigot.
-3. Configure no BungeeCord os destinos da network, incluindo `login`, `lobby` e `academy-lobby`.
+3. Configure no BungeeCord os destinos da network, incluindo `login`, `lobby`, `academy-lobby` e o grupo `hg` a `hg-5`.
 4. Habilite o encaminhamento de informações do proxy e o suporte a BungeeCord nos backends.
 5. Mantenha os backends acessíveis apenas pelo proxy. Em uma instalação local, podem escutar em `127.0.0.1`.
 6. Instale os JARs correspondentes e inicie os serviços.
@@ -227,6 +255,8 @@ Para executar somente os testes:
 Na autenticação mista, a validação premium é feita pelo proxy; não substitua essa validação por uma simples consulta de nome.
 
 Para atualizar, desligue o servidor, substitua os JARs e mantenha as pastas de dados. Ao migrar de builds antigos, remova as cópias com sufixo `0.1.0-SNAPSHOT`, inclusive em `plugins/update`. Deve existir somente um JAR instalado de cada plugin. Não use `/reload`.
+
+Os servidores de execução ficam agrupados em `Network/Lobbies`, `Network/Academy` e `Network/HG`; `Proxy` e `Login` permanecem na raiz. Backups ficam em `Network/Backups/Plugins`. Consulte [Pastas dos servidores](docs/network.md) para o mapa completo, inicialização e instalação de plugins.
 
 ## Configurações e credenciais
 
@@ -257,7 +287,7 @@ Os fragmentos das sources são modelos de distribuição, não cópias das confi
 | `WILD_DB_PASSWORD` | Sobrescreve a senha do banco. |
 | `WILD_MERCADO_PAGO_TOKEN` | Token privado da integração de pagamentos. |
 
-O arquivo `.env.example` documenta os nomes. O Java não carrega um arquivo `.env` automaticamente: exporte as variáveis no ambiente do processo.
+Exporte essas variáveis no ambiente do processo Java. Os plugins não carregam arquivos `.env` automaticamente.
 
 Não versione tokens, senhas, arquivos de jogadores, logs, mundos ou cópias de bancos. O `.gitignore` exclui os diretórios de execução e os binários locais.
 
@@ -286,12 +316,17 @@ Não versione tokens, senhas, arquivos de jogadores, logs, mundos ou cópias de 
 | Comando | Função |
 | --- | --- |
 | `/wsetlogin` | Definir o spawn do Login. |
-| `/wsetlobby` | Definir o spawn do Lobby ou Academy, conforme o servidor. |
-| `/wbuild` | Alternar o modo de construção no Lobby. |
+| `/wsetlobby` | Definir o spawn do Lobby, Academy ou HG, conforme o servidor. |
+| `/wbuild` | Alternar o modo de construção nos lobbys que oferecem o comando. |
 | `/wnpc set <modalidade>` | Criar um NPC do Lobby. |
 | `/wanpc set <modalidade>` | Criar um NPC do Academy. |
+| `/whnpc set <scrim\|hg\|eventos>` | Criar um NPC do HG. |
+| `/whnpc set <top1\|top2\|top3>` | Posicionar os lugares do pódio Top XP do HG. |
+| `/whnpc list`, `/whnpc remove <id>` | Listar ou remover NPCs do HG. |
+| `/whlb set <clans\|xp\|kills\|wins\|selector>` | Criar um ranking ou seletor de modo do HG. |
+| `/whlb list`, `/whlb remove <id>` | Listar ou remover hologramas do HG. |
 | `/wdamage selecionar`, `/wdamage ponto`, `/wdamage desfazer`, `/wdamage limpar`, `/wdamage visualizar` | Marcar e conferir o contorno da arena. Requer `wild.academy.damage.admin`. |
-| `/wdamage pos1`, `/wdamage pos2`, `/wdamage altura`, `/wdamage saida`, `/wdamage salvar` | Definir retângulo, altura, saída e salvar a arena de Damage. |
+| `/wdamage pos1`, `/wdamage pos2`, `/wdamage saida`, `/wdamage salvar` | Definir retângulo, saída e salvar a arena de Damage. |
 | `/wdamage info`, `/wdamage remover` | Consultar ou remover a arena de Damage. |
 | `/wnpc remove <id>`, `/wanpc remove <id>` | Remover NPCs por ID. |
 | `/walb set` | Criar a leaderboard. |
@@ -308,6 +343,7 @@ Os comandos administrativos exigem as permissões declaradas pelos plugins. Os c
 - Preferências, seleção de tag, skin e layouts são persistidos no MySQL.
 - Os plugins carregam os dados compartilhados durante a conexão do jogador.
 - Estatísticas e XP do Academy possuem suas próprias tabelas.
+- O HG utiliza `profile/stats.hg` para wins, kills, moedas e XP; os rankings e o pódio leem essas mesmas estatísticas.
 - Pedidos e ranks adquiridos usam persistência e controle de entrega.
 - Posições de NPCs, spawns e hologramas pertencem à configuração local de cada servidor.
 
@@ -315,20 +351,21 @@ Compartilhar o banco não substitui o encaminhamento correto de UUIDs pelo proxy
 
 ## Validação
 
-A revisão da base passou por 90 testes automatizados e uma validação de integração com proxy, Login, dois lobbys e Academy usando o mesmo banco isolado. Foram conferidos autenticação, transferências, dados, skins, party, entrega simulada de tags e reinicialização da network. Consulte [o relatório de validação](docs/validation.md) para os resultados e limites do teste.
+A compilação limpa executa 102 testes automatizados. A base também passou por validação de integração com proxy, Login, dois lobbys e Academy usando o mesmo banco isolado, além dos testes específicos do HG. Foram conferidos autenticação, transferências, dados, skins, party, entrega simulada de tags e reinicialização da network. No HG, os testes de integração também cobrem paginação, troca de modo, pódio de XP e atualização de skins; no Lobby, cobrem o menu Walls. O instalador foi validado em uma estrutura isolada de servidores. Consulte [o relatório de validação](docs/validation.md) para os resultados e limites do teste.
 
 ## Estado do desenvolvimento
 
 Esta versão disponibiliza a base da network e as interfaces já reproduzidas. Ainda há trabalho nas partidas e na operação em produção:
 
-- Modos de jogo, arenas, filas e habilidades de kits ainda precisam de implementação e integração.
+- As partidas de HG, Scrim, Walls e Duels ainda não estão implementadas. Menus e destinos configurados não criam partidas automaticamente.
+- Arenas, filas e habilidades de kits ainda precisam de implementação e integração.
 - O Damage funciona no Academy-lobby após configurar a região e a saída; as demais modalidades ainda dependem de seus sistemas de partidas.
 - A ordenação de kits e os menus não representam um sistema completo de compra/desbloqueio de habilidades.
 - A progressão de XP usa limites configuráveis; alguns limites foram adaptados. O ganho por kill é configurável e deve ser revisado antes do uso.
 - As leaderboards consultam os dados disponíveis; o visual completo do rank não foi integrado a todas as linhas dos hologramas.
 - Integrações financeiras exigem homologação da própria instalação. Revogação automática após reembolsos e contestações não está implementada.
 
-A última validação local executou **25 testes automatizados sem falhas**. Isso não substitui testes com jogadores conectados, mudanças de servidor, reinícios e cenários de pagamento.
+Os testes cobrem os componentes implementados; partidas ainda não implementadas e pagamentos reais exigem validação própria.
 
 ## Desenvolvimento e publicação
 
@@ -337,3 +374,5 @@ O projeto não tem vínculo oficial declarado com o servidor usado como referên
 A base de NPCs, hologramas e leaderboards está descrita em [Entidades compartilhadas](docs/entities.md).
 
 A organização dos menus e a leitura de destinos estão descritas em [Menus e configurações](docs/menus.md).
+
+A distribuição dos pacotes, os limites entre módulos e os caminhos de configuração estão em [Organização do código](docs/architecture.md).

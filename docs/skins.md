@@ -17,3 +17,7 @@ O botão de restaurar aparece somente quando existe uma escolha personalizada. R
 A atualização visual durante o jogo continua na biblioteca de interface compatível com 1.8. O Core aplica o perfil e a biblioteca atualiza a exibição após a confirmação, preservando a rotina existente de atualização do cliente.
 
 As sessões de skins, escolhas de tags, dados locais de perfil e times controlados pelo Core são limpos quando o jogador sai. O catálogo compartilhado de texturas e cabeças permanece em cache, pois não contém estado de sessões individuais.
+
+## Localização nas sources
+
+O serviço permanece em `wild-core/src/main/java/br/com/wildmc/core/service/skin`. Os menus e a biblioteca visual ficam em `shared-ui/src/main/java/br/com/wildmc/shared/ui/profile`. Veja o [mapa dos pacotes](architecture.md).

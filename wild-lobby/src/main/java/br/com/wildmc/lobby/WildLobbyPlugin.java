@@ -1,9 +1,16 @@
 package br.com.wildmc.lobby;
 
 import br.com.wildmc.core.WildCorePlugin;
-import br.com.wildmc.core.service.RankService;
-import br.com.wildmc.shared.ui.GameSelector;
-import br.com.wildmc.shared.ui.ProfileMenus;
+import br.com.wildmc.core.service.tag.RankService;
+import br.com.wildmc.lobby.menu.WallsMenu;
+import br.com.wildmc.lobby.npc.LobbyNpcs;
+import br.com.wildmc.lobby.shop.ShopMenus;
+import br.com.wildmc.shared.ui.hotbar.LobbyHotbar;
+import br.com.wildmc.shared.ui.navigation.GameSelector;
+import br.com.wildmc.shared.ui.navigation.LobbySelector;
+import br.com.wildmc.shared.ui.profile.ProfileMenus;
+import br.com.wildmc.shared.ui.protection.Protections;
+import br.com.wildmc.shared.ui.visibility.PlayerVisibility;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -34,19 +41,21 @@ public final class WildLobbyPlugin extends JavaPlugin implements Listener {
       return;
     }
     Bukkit.getPluginManager().registerEvents(this, this);
-    Protections protections = new Protections(this);
+    Protections protections = new Protections(this, this::lobbySpawn, "wild.lobby.build");
     Bukkit.getPluginManager().registerEvents(protections, this);
     getCommand("wbuild").setExecutor(protections);
     protections.start();
     new LobbyHotbar(this).start();
-    new br.com.wildmc.shared.ui.FlightCommand(this, "wild.lobby.fly").start();
+    new br.com.wildmc.shared.ui.flight.FlightCommand(this, "wild.lobby.fly").start();
     new PlayerVisibility(this).start();
     new LobbySelector(this).start();
     new GameSelector(this).start();
     new ProfileMenus(this).start();
     ShopMenus shop = new ShopMenus(this);
     shop.start();
-    new LobbyNpcs(this, shop).start();
+    WallsMenu walls = new WallsMenu(this);
+    walls.start();
+    new LobbyNpcs(this, shop, walls).start();
     for (Player player : Bukkit.getOnlinePlayers()) attach(player);
     Bukkit.getScheduler()
         .runTaskTimer(
@@ -207,7 +216,7 @@ public final class WildLobbyPlugin extends JavaPlugin implements Listener {
 
     void update(Player player) {
       String value =
-          core.services().get(br.com.wildmc.core.service.TagService.class).display(player);
+          core.services().get(br.com.wildmc.core.service.tag.TagService.class).display(player);
       if (!value.isEmpty()) {
         String text = ChatColor.stripColor(value).toLowerCase(java.util.Locale.ROOT);
         value = value.substring(0, 2) + Character.toUpperCase(text.charAt(0)) + text.substring(1);

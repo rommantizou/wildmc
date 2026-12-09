@@ -18,8 +18,8 @@ tasks.register('sourceRelease', Zip) {
     archiveFileName = 'wildmc-sources.zip'
     destinationDirectory = layout.buildDirectory.dir('release')
     from(rootDir) {
-        include '*.gradle', 'gradlew', 'gradlew.bat', '.gitignore', '.env.example', 'README.md'
-        include 'docs/**', 'gradle/wrapper/**', 'shared-ui/src/**', 'wild-*/build.gradle', 'wild-*/src/**', 'libs/README.md'
+        include '*.gradle', 'gradlew', 'gradlew.bat', '.gitignore', 'README.md'
+        include 'docs/**', 'config/**', 'scripts/**', 'gradle/wrapper/**', 'shared-ui/src/**', 'wild-*/build.gradle', 'wild-*/src/**', 'libs/README.md'
         include 'shared-platform/build.gradle', 'shared-platform/src/**'
         exclude '**/config.local.yml', '**/shop.local.yml'
     }
