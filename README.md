@@ -27,6 +27,8 @@ Esta é uma versão inicial em desenvolvimento. A presença de um menu, NPC ou p
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Organização dos sistemas](docs/architecture.md)
 - [Sistemas disponíveis](#sistemas-disponíveis)
+- [Clans da network](docs/clans.md)
+- [Ranks e XP por modalidade](docs/ranks.md)
 - [Requisitos e compilação](#requisitos-e-compilação)
 - [Instalação da network](#instalação-da-network)
 - [Pastas e atualização dos servidores](docs/network.md)
@@ -65,11 +67,13 @@ flowchart TD
 
 | Componente | Responsabilidade |
 | --- | --- |
-| **wild-core** | Conexão MySQL, dados compartilhados, tags, comunicação, anúncios, TAB, bossbar e serviços da loja. |
+| **wild-core** | Conexão MySQL, dados compartilhados, clans, tags, comunicação, anúncios, TAB, bossbar e serviços da loja. |
 | **wild-proxy-core** | MOTD, roteamento entre servidores, identificação/autenticação premium e party da network. |
 | **wild-login** | Registro e login de contas offline, spawn e restrições durante a autenticação. |
 | **wild-lobby** | Spawn, hotbar, menus, NPCs, scoreboard, visibilidade e proteções do Lobby. |
 | **wild-duels** | Cinco lobbys de Duels, nove NPCs com menus, editores de inventário, scoreboard por atividade e sistemas compartilhados de lobby. |
+| **wild-duels-room** | Partidas 1v1 de Gladiator, Simulator, Digger e Fast Trap, mapas, salas pré-prontas e rankings da espera. |
+| **wild-hg-room** | Backend de sala HG, espera compartilhada, proteções e disponibilidade no MySQL. |
 | **wild-hg** | Cinco lobbys de HG, scoreboard, NPCs de modalidades, rankings de HG/Scrim e pódio Top XP com skins. |
 | **wild-academy** | Lobby do Academy, menus de treino, editor de kits, estatísticas, XP, ranks e hologramas de leaderboard. |
 | **shared-platform** | Entidades visuais, detecção de cliques, NPCs e apresentação de leaderboards, incluídos no JAR do Core. |
@@ -86,7 +90,9 @@ O plugin do proxy é instalado apenas no BungeeCord. Os módulos `shared-ui` e `
 ├── wild-core/
 ├── wild-proxy-core/
 ├── wild-login/
+├── wild-hg-room/
 ├── wild-hg/
+├── wild-duels-room/
 ├── wild-duels/
 ├── wild-lobby/
 ├── wild-academy/
@@ -112,7 +118,7 @@ O plugin do proxy é instalado apenas no BungeeCord. Os módulos `shared-ui` e `
 │   ├── skins.md
 │   ├── party.md
 │   └── shop.md
-├── config/network-servers.json  Caminhos e plugins dos servidores locais
+├── config/network-servers.example.json  Exemplo público de implantação
 ├── scripts/deploy-plugins.ps1   Instalação dos JARs na Network
 ├── libs/                     Dependências locais; binários ignorados pelo Git
 ├── gradle/wrapper/
@@ -172,11 +178,13 @@ As tags atualizam os times quando a aparência muda ou uma scoreboard é substit
 - Pódio dos três maiores valores de XP do HG, com nome, EXP e skin do jogador.
 - Textura padrão para lugares vazios e cache persistente de skins.
 
-As partidas de HG/Scrim e o sistema de clans ainda não estão implementados. O ranking de clans aguarda dados reais. Veja [o guia do HG](docs/hg.md) para comandos, dados e limites.
+O NPC HG abre o seletor de salas, com quantidade de jogadores e partida rápida. A primeira sala usa um backend separado com a espera compartilhada. Veja [Salas de HG](docs/hg-rooms.md).
+
+HG tem salas com início manual, combate e restauração de mapas. Scrim ainda não está implementado. O Core oferece clans; o ranking de clans ainda não calcula pontuação competitiva. Veja [o guia do HG](docs/hg.md) para comandos, dados e limites.
 
 ### Duels
 
-Nove NPCs de modalidades com skins assinadas, IDs persistentes e comandos de posicionamento e remoção. Cinco lobbys com scoreboard das duas últimas modalidades jogadas (Gladiator e Digger como padrão), voo, hotbar, perfil, bússola, visibilidade e seletor de lobbies. Dano, fome, mobs e clima são protegidos. Os dados são compartilhados pelo Core. Os nove NPCs abrem menus de modalidade, com opções Solo, Duplas e Quartetos conforme o modo. Seis modalidades oferecem editor de inventário com formatos salvos pelo Core. Partidas, seleção de mapas e cálculo de Elo permanecem pendentes. Veja [Duels](docs/duels.md).
+Nove NPCs de modalidades com skins assinadas, IDs persistentes e comandos de posicionamento e remoção. Cinco lobbys com scoreboard das duas últimas modalidades jogadas (Gladiator e Digger como padrão), voo, hotbar, perfil, bússola, visibilidade e seletor de lobbies. Dano, fome, mobs e clima são protegidos. Os dados são compartilhados pelo Core. Os nove NPCs abrem menus de modalidade, com opções Solo, Duplas e Quartetos conforme o modo. Seis modalidades oferecem editor de inventário com formatos salvos pelo Core. Gladiator, Simulator, Digger e Fast Trap têm partidas 1v1 em `wild-duels-room`: salas pré-prontas, cadastro de mapas, sopa, ELO, winstreak, resultados e leaderboards da espera. O seletor visual de mapas e partidas de Duplas/Quartetos continuam pendentes. Veja [Duels](docs/duels.md) e [salas Duels](docs/duels-rooms.md).
 
 ### Academy
 
@@ -233,7 +241,9 @@ build/release/plugins/
 ├── wild-proxy-core.jar
 ├── wild-login.jar
 ├── wild-lobby.jar
+├── wild-hg-room.jar
 ├── wild-hg.jar
+├── wild-duels-room.jar
 ├── wild-duels.jar
 └── wild-academy.jar
 ```
@@ -248,20 +258,22 @@ Para executar somente os testes:
 
 ## Instalação da network
 
-| Servidor | Plugins |
+| Papel | Plugins |
 | --- | --- |
 | Proxy | `wild-proxy-core.jar` |
 | Login | `wild-core.jar` + `wild-login.jar` |
-| `Lobbies/Lobby-1` a `Lobby-5` | `wild-core.jar` + `wild-lobby.jar` |
-| `Academy/Academy-lobby` | `wild-core.jar` + `wild-academy.jar` |
-| `Duels/Duels-1` a `Duels-5` | `wild-core.jar` + `wild-duels.jar` |
-| `HG/HG-1` a `HG-5` | `wild-core.jar` + `wild-hg.jar` |
+| Lobby principal | `wild-core.jar` + `wild-lobby.jar` |
+| Academy | `wild-core.jar` + `wild-academy.jar` |
+| Lobby HG | `wild-core.jar` + `wild-hg.jar` |
+| Sala HG | `wild-core.jar` + `wild-hg-room.jar` |
+| Lobby Duels | `wild-core.jar` + `wild-duels.jar` |
+| Sala Duels | `wild-core.jar` + `wild-duels-room.jar` |
 
 1. Prepare o banco `wildmc` e um usuário próprio para a aplicação.
 2. Configure o mesmo banco nos servidores Spigot.
 3. Configure no BungeeCord os destinos da network, incluindo `login`, `lobby`, `academy-lobby` e os grupos `hg` a `hg-5` e `duels` a `duels-5`.
 4. Habilite o encaminhamento de informações do proxy e o suporte a BungeeCord nos backends.
-5. Mantenha os backends acessíveis apenas pelo proxy. Em uma instalação local, podem escutar em `127.0.0.1`.
+5. Mantenha os backends acessíveis apenas pelo proxy; defina os endereços de escuta conforme a implantação.
 6. Instale os JARs correspondentes e inicie os serviços.
 7. Configure os spawns e posicione NPCs, leaderboard e seletor com os comandos administrativos.
 
@@ -269,7 +281,7 @@ Na autenticação mista, a validação premium é feita pelo proxy; não substit
 
 Para atualizar, desligue o servidor, substitua os JARs e mantenha as pastas de dados. Ao migrar de builds antigos, remova as cópias com sufixo `0.1.0-SNAPSHOT`, inclusive em `plugins/update`. Deve existir somente um JAR instalado de cada plugin. Não use `/reload`.
 
-Os servidores de execução ficam agrupados em `Network/Lobbies`, `Network/Academy`, `Network/HG` e `Network/Duels`; `Proxy` e `Login` permanecem na raiz. Backups ficam em `Network/Backups/Plugins`. Consulte [Pastas dos servidores](docs/network.md) para o mapa completo, inicialização e instalação de plugins.
+Diretórios, portas e destinos são definidos por cada instalação e não são publicados. Use o [guia de implantação](docs/network.md) e mantenha o manifesto real em `config/network-servers.local.json`, ignorado pelo Git.
 
 ## Configurações e credenciais
 
@@ -365,14 +377,14 @@ Compartilhar o banco não substitui o encaminhamento correto de UUIDs pelo proxy
 
 ## Validação
 
-A compilação limpa executa 111 testes automatizados. A base também passou por validação de integração com proxy, Login, dois lobbys e Academy usando o mesmo banco isolado, além dos testes específicos do HG. Foram conferidos autenticação, transferências, dados, skins, party, entrega simulada de tags e reinicialização da network. No HG, os testes de integração também cobrem paginação, troca de modo, pódio de XP e atualização de skins; no Lobby, cobrem o menu Walls. O instalador foi validado em uma estrutura isolada de servidores. Consulte [o relatório de validação](docs/validation.md) para os resultados e limites do teste.
+A suíte automatizada é executada por `gradlew build`; os resultados da versão estão no [relatório de validação](docs/validation.md). A base também passou por validação de integração com proxy, Login, dois lobbys e Academy usando o mesmo banco isolado, além dos testes específicos do HG. Foram conferidos autenticação, transferências, dados, skins, party, entrega simulada de tags e reinicialização da network. No HG, os testes de integração também cobrem paginação, troca de modo, pódio de XP e atualização de skins; no Lobby, cobrem o menu Walls. O instalador foi validado em uma estrutura isolada de servidores. Consulte [o relatório de validação](docs/validation.md) para os resultados e limites do teste.
 
 ## Estado do desenvolvimento
 
 Esta versão disponibiliza a base da network e as interfaces já reproduzidas. Ainda há trabalho nas partidas e na operação em produção:
 
-- As partidas de HG, Scrim, Walls e Duels ainda não estão implementadas. Menus e destinos configurados não criam partidas automaticamente.
-- Arenas, filas e habilidades de kits ainda precisam de implementação e integração.
+- HG oferece início manual; Scrim, Walls e Duels de modalidades diferentes das quatro documentadas ainda não têm partidas implementadas.
+- Duplas/Quartetos, seleção de mapas pelo menu e habilidades especiais de kits ainda precisam de implementação.
 - O Damage funciona no Academy-lobby após configurar a região e a saída; as demais modalidades ainda dependem de seus sistemas de partidas.
 - A ordenação de kits e os menus não representam um sistema completo de compra/desbloqueio de habilidades.
 - A progressão de XP usa limites configuráveis; alguns limites foram adaptados. O ganho por kill é configurável e deve ser revisado antes do uso.
@@ -390,3 +402,5 @@ A base de NPCs, hologramas e leaderboards está descrita em [Entidades compartil
 A organização dos menus e a leitura de destinos estão descritas em [Menus e configurações](docs/menus.md).
 
 A distribuição dos pacotes, os limites entre módulos e os caminhos de configuração estão em [Organização do código](docs/architecture.md).
+
+O status de OP também é compartilhado pelo banco: `/op` e `/deop` propagam entre os backends. A migração dos operadores locais e os detalhes de UUIDs estão em [Operadores da network](docs/operators.md).

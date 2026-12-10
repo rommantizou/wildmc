@@ -20,6 +20,7 @@ public final class LobbySpawn implements Listener, CommandExecutor {
   public void start() {
     Bukkit.getPluginManager().registerEvents(this, plugin);
     plugin.getCommand("wsetlobby").setExecutor(this);
+    LobbyCommand.register(plugin, this::location);
   }
 
   public Location location() {

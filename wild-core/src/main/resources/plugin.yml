@@ -3,6 +3,20 @@ version: '${version}'
 main: br.com.wildmc.core.WildCorePlugin
 author: WildMC
 commands:
+  removexp:
+    description: Remove XP de um jogador no HG ou Academy sem ficar negativo.
+    usage: /removexp <hg|academy> <jogador> <quantidade>
+    aliases: [tirarxp]
+    permission: wild.xp.set
+  setxp:
+    description: Define o XP de um jogador no HG ou Academy.
+    usage: /setxp <hg|academy> <jogador> <quantidade>
+    permission: wild.xp.set
+  clan:
+    description: Gerencia clans na network.
+    aliases: [cla, clans]
+  cc:
+    description: Envia uma mensagem ao chat do clan.
   party:
     description: Gerencia sua party na network.
   pc:
@@ -11,6 +25,10 @@ commands:
     description: Seleciona sua tag.
     usage: /tag <nome|off>
 permissions:
+  wild.xp.set:
+    default: op
+  wild.clan.create:
+    default: op
   wild.tag.2027:
     default: op
   wild.tag.natal:

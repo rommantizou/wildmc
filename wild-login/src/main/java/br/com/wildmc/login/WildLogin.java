@@ -32,7 +32,7 @@ public final class WildLogin extends JavaPlugin implements Listener, CommandExec
     try (Connection db = core.database().openConnection();
         Statement sql = db.createStatement()) {
       sql.executeUpdate(
-          "CREATE TABLE IF NOT EXISTS wild_accounts (name VARCHAR(16) PRIMARY KEY, password_hash"
+          "CREATE TABLE IF NOT EXISTS flans_accounts (name VARCHAR(16) PRIMARY KEY, password_hash"
               + " VARCHAR(255) NOT NULL, created_at BIGINT NOT NULL)");
     } catch (SQLException ex) {
       getLogger().severe("Falha ao preparar autenticação.");
@@ -44,6 +44,7 @@ public final class WildLogin extends JavaPlugin implements Listener, CommandExec
     getCommand("wsetlogin").setExecutor(this);
     Bukkit.getMessenger().registerOutgoingPluginChannel(this, "wild:auth");
     Bukkit.getPluginManager().registerEvents(this, this);
+    Bukkit.getMessenger().registerOutgoingPluginChannel(this, "BungeeCord");
     Bukkit.getScheduler()
         .runTaskTimer(
             this,
@@ -66,20 +67,20 @@ public final class WildLogin extends JavaPlugin implements Listener, CommandExec
     if (exists != null)
       p.sendMessage(
           exists
-              ? "§aWILD §7» §fUse §e/login <senha>§f."
-              : "§aUtilize §f/register <senha> <senha> §apara se autenticar.");
+              ? "§a§lFLANSMC §7» §fUse §e/login <senha>§f."
+              : "§a§lFLANSMC §7» §fUse §e/register <senha> <senha>§f para criar sua conta.");
   }
 
   private boolean admin(Player p) {
-    return p.isOp() || p.hasPermission("wild.login.admin") || p.hasPermission("wild.tag.admin");
+    return p.isOp() || p.hasPermission("flans.login.admin") || p.hasPermission("wild.tag.admin");
   }
 
   private void scoreboard(Player player) {
     org.bukkit.scoreboard.Scoreboard board = Bukkit.getScoreboardManager().getNewScoreboard();
     org.bukkit.scoreboard.Objective objective = board.registerNewObjective("auth", "dummy");
-    objective.setDisplayName("§2§lAUTH");
+    objective.setDisplayName("§a§lAUTH");
     objective.setDisplaySlot(org.bukkit.scoreboard.DisplaySlot.SIDEBAR);
-    String[] lines = {"§0", "§fAguardando...", "§1", "§ewildmc.com.br"};
+    String[] lines = {"§0", "§fAguardando...", "§1", "§eflansmc.com.br"};
     for (int i = 0; i < lines.length; i++) objective.getScore(lines[i]).setScore(lines.length - i);
     player.setScoreboard(board);
   }
@@ -118,7 +119,7 @@ public final class WildLogin extends JavaPlugin implements Listener, CommandExec
         () -> {
           try (Connection db = core.database().openConnection();
               PreparedStatement q =
-                  db.prepareStatement("SELECT name FROM wild_accounts WHERE name=?")) {
+                  db.prepareStatement("SELECT name FROM flans_accounts WHERE name=?")) {
             q.setString(1, p.getName().toLowerCase(Locale.ROOT));
             try (ResultSet rs = q.executeQuery()) {
               boolean exists = rs.next();
@@ -192,7 +193,7 @@ public final class WildLogin extends JavaPlugin implements Listener, CommandExec
             if (register) {
               try (PreparedStatement q =
                   db.prepareStatement(
-                      "INSERT INTO wild_accounts (name,password_hash,created_at) VALUES (?,?,?)")) {
+                      "INSERT INTO flans_accounts (name,password_hash,created_at) VALUES (?,?,?)")) {
                 q.setString(1, p.getName().toLowerCase(Locale.ROOT));
                 q.setString(2, Passwords.hash(password));
                 q.setLong(3, System.currentTimeMillis());
@@ -201,7 +202,7 @@ public final class WildLogin extends JavaPlugin implements Listener, CommandExec
               }
             } else {
               try (PreparedStatement q =
-                  db.prepareStatement("SELECT password_hash FROM wild_accounts WHERE name=?")) {
+                  db.prepareStatement("SELECT password_hash FROM flans_accounts WHERE name=?")) {
                 q.setString(1, p.getName().toLowerCase(Locale.ROOT));
                 try (ResultSet rs = q.executeQuery()) {
                   success = rs.next() && Passwords.verify(password, rs.getString(1));
@@ -233,7 +234,7 @@ public final class WildLogin extends JavaPlugin implements Listener, CommandExec
                       ByteArrayOutputStream bytes = new ByteArrayOutputStream();
                       DataOutputStream data = new DataOutputStream(bytes);
                       data.writeUTF(id.toString());
-                      data.writeBoolean(admin(p));
+                      data.writeBoolean(false);
                       p.sendPluginMessage(this, "wild:auth", bytes.toByteArray());
                     } catch (IOException ex) {
                       p.kickPlayer("§cFalha ao transferir. Reconecte.");

@@ -41,6 +41,7 @@ public final class WildLobbyPlugin extends JavaPlugin implements Listener {
       return;
     }
     Bukkit.getPluginManager().registerEvents(this, this);
+    br.com.wildmc.shared.ui.spawn.LobbyCommand.register(this, this::lobbySpawn);
     Protections protections = new Protections(this, this::lobbySpawn, "wild.lobby.build");
     Bukkit.getPluginManager().registerEvents(protections, this);
     getCommand("wbuild").setExecutor(protections);

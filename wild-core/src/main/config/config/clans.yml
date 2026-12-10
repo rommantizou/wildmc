@@ -1,0 +1,5 @@
+clans:
+  max-members: 20
+  invite-seconds: 600
+  creation-ranks: [vip, native, wild, savage]
+  staff-ranks: [admin, mod+, mod, trial, builder]

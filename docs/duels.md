@@ -1,20 +1,15 @@
 # Lobby do Duels
 
-`wild-duels.jar` é um plugin Spigot 1.8.8 dependente do Core. Esta etapa contém o lobby; partidas, filas, matchmaking e cálculo de Elo ainda não estão implementados.
+`wild-duels.jar` é um plugin Spigot 1.8.8 dependente do Core. O lobby oferece NPCs, menus e edição de inventário; as partidas 1v1 de Gladiator, Simulator, Digger e Fast Trap executam no módulo `wild-duels-room`.
 
-## Servidores
+## Separação dos servidores
 
-| Pasta relativa a Network | Destino no proxy | Porta |
-| --- | --- | --- |
-| Duels/Duels-1 | duels | 25580 |
-| Duels/Duels-2 | duels-2 | 25581 |
-| Duels/Duels-3 | duels-3 | 25582 |
-| Duels/Duels-4 | duels-4 | 25583 |
-| Duels/Duels-5 | duels-5 | 25584 |
+O lobby usa `wild-core` e `wild-duels`. As partidas usam backends separados com
+`wild-core` e `wild-duels-room`, configurados no proxy. Nomes de pastas e portas
+são definidos pela instalação. Veja [implantação](network.md).
 
-Cada pasta mantém seu próprio `iniciar.bat`, ID e configuração. O mapa do lobby fica na pasta `world` de cada servidor. A instalação local recebeu o mapa fornecido para os cinco Duels; os mundos não são distribuídos nas sources. Não foram copiados mundos, posições de NPCs ou dados de jogadores do HG.
-
-O destino `duels`, usado pelo NPC e pela bússola, representa o grupo. O proxy escolhe um dos cinco destinos disponíveis e permitidos. O relógio seleciona um destino específico; um destino desligado mostra `Esse lobby está desligado.`. Entrar na network continua usando o fluxo de Login e dos lobbys principais.
+O destino `duels` representa o grupo de lobbies. O proxy escolhe um destino
+disponível; o relógio permite selecionar um lobby específico.
 
 ## Sistemas e comandos
 
@@ -58,15 +53,15 @@ Os dados vêm do namespace `profile` do Core:
 | `stats.duels.digger.winstreak` | Winstreak do Digger |
 | `stats.duels.digger.elo` | Elo do Digger |
 
-Campos ainda sem dados mostram zero. A contagem de jogadores corresponde ao servidor atual. As partidas futuras deverão atualizar essas chaves pelo serviço de dados compartilhados. A scoreboard consulta o cache do Core a cada segundo, mantendo a mesma estrutura de times e alterando somente os textos modificados.
+Campos ainda sem dados mostram zero. As contagens dos NPCs e menus vêm dos backends de partidas, separadas por modalidade e tamanho de equipe. As partidas dos modos implementados atualizam essas chaves pelo serviço de dados compartilhados. A scoreboard consulta o cache do Core a cada segundo, mantendo a mesma estrutura de times e alterando somente os textos modificados.
 
 `shared-ui/scoreboard/SharedScoreboard` é a base usada por HG e Duels; cada plugin mantém sua formatação. `shared-ui/spawn/LobbySpawn` centraliza o spawn e o comando de configuração desses lobbys. Os demais sistemas usam os componentes compartilhados existentes.
 
 ## Instalação e validação
 
-Instale `wild-core.jar` e `wild-duels.jar` em cada backend. O proxy precisa da versão que reconhece `duels` a `duels-5` e deve ser reiniciado para carregar o JAR e os destinos novos. O [mapa de instalação](network.md) inclui os cinco Duels.
+Instale `wild-core.jar` e `wild-duels.jar` em cada backend. O proxy precisa da versão que reconhece `duels` a `duels-5` e deve ser reiniciado para carregar o JAR e os destinos novos. Os destinos e diretórios são configurados no [manifesto privado de instalação](network.md).
 
-A compilação dos sete plugins passou, com 111 testes automatizados. A validação isolada em Spigot 1.8.8 conferiu as 14 linhas, cores, recuos, estatísticas, ausência de recriação ociosa dos times, proteções, voo, menus, cinco opções do relógio, envio do destino `duels-5`, visibilidade de membros, contagem de jogadores e spawn persistido após reconectar. O roteamento do grupo foi coberto por testes de destino disponível, recusa de reentrada e exclusão de destinos desligados ou restritos.
+A validação automatizada da versão está no [relatório](validation.md). A validação isolada em Spigot 1.8.8 conferiu as 14 linhas, cores, recuos, estatísticas, ausência de recriação ociosa dos times, proteções, voo, menus, cinco opções do relógio, envio do destino `duels-5`, visibilidade de membros, contagem de jogadores e spawn persistido após reconectar. O roteamento do grupo foi coberto por testes de destino disponível, recusa de reentrada e exclusão de destinos desligados ou restritos.
 
 ## Modalidades recentes na scoreboard
 
@@ -108,3 +103,13 @@ Todos os menus têm 27 slots e Selecionar mapa no índice 16. As opções de jog
 O editor usa o formato do Academy: 54 slots, faixa separadora de vidro, dois cliques para trocar posições, redefinir (48), voltar (49) e salvar (50). Os formatos são persistidos pelo Core em `duels-kit-layouts`, usando o ID da modalidade como chave. Salvar e voltar retornam ao menu de origem. Itens do editor não podem ser retirados para o inventário pessoal. Sair sem salvar descarta as alterações; redefinir só é persistido ao salvar.
 
 `shared-ui/kit/KitDefaults` concentra os kits já existentes do Academy, preservando seus layouts. Gladiator, Simulator, Digger e Scrim reutilizam esses modelos. Fast Trap usa inicialmente o modelo de Arena Build, e UHC usa uma composição inicial de combate; esses dois kits não foram conferidos no servidor de referência. A implementação das partidas permanece pendente; selecionar Solo/Duplas/Quartetos informa essa indisponibilidade.
+
+
+## Partidas disponíveis
+
+O Solo de Gladiator, Simulator, Digger e Fast Trap envia ao backend configurado.
+Esses modos incluem arenas pré-prontas, combate, estatísticas e leaderboards
+de Rating/Winstreak na espera. Duplas, Quartetos e as demais modalidades continuam
+indisponíveis. O seletor visual de mapas do lobby ainda não escolhe uma arena.
+Consulte [salas Duels](duels-rooms.md) e os detalhes de [Gladiator](gladiator.md),
+[Simulator](simulator.md) e [Digger/Fast Trap](digger-fast-trap.md).

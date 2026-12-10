@@ -18,9 +18,19 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class WildDuels extends JavaPlugin {
+  private br.com.wildmc.duels.service.SimulatorGateway simulator;
+  public br.com.wildmc.duels.service.SimulatorGateway simulator(){return simulator;}
+  private br.com.wildmc.duels.service.DuelsRoomGateway digger,fastTrap;
+  public br.com.wildmc.duels.service.DuelsRoomGateway digger(){return digger;}
+  public br.com.wildmc.duels.service.DuelsRoomGateway fastTrap(){return fastTrap;}
   private DuelsScoreboard scoreboard;
   private DuelsActivity activity;
   private DuelsNpcs npcs;
+  private br.com.wildmc.shared.ui.duels.DuelsPopulation population;
+  public br.com.wildmc.shared.ui.duels.DuelsPopulation population(){return population;}
+  private br.com.wildmc.duels.service.GladiatorGateway gladiator;
+
+  public br.com.wildmc.duels.service.GladiatorGateway gladiator() { return gladiator; }
 
   public DuelsActivity activity() {
     return activity;
@@ -34,7 +44,16 @@ public final class WildDuels extends JavaPlugin {
       Bukkit.getPluginManager().disablePlugin(this);
       return;
     }
+    population=new br.com.wildmc.shared.ui.duels.DuelsPopulation(this,null);
+    population.start();
     activity = new DuelsActivity(((WildCorePlugin) core).services().get(PlayerDataService.class));
+    gladiator = new br.com.wildmc.duels.service.GladiatorGateway(this);
+    gladiator.start();
+    simulator=new br.com.wildmc.duels.service.SimulatorGateway(this);
+    simulator.start();
+    digger=new br.com.wildmc.duels.service.DuelsRoomGateway(this,br.com.wildmc.duels.model.DuelsMode.DIGGER);
+    fastTrap=new br.com.wildmc.duels.service.DuelsRoomGateway(this,br.com.wildmc.duels.model.DuelsMode.FAST_TRAP);
+    digger.start();fastTrap.start();
     LobbySpawn spawn = new LobbySpawn(this, "wild.duels.setspawn", "Duels");
     spawn.start();
     Protections protections = new Protections(this, spawn::location, "wild.duels.build");
@@ -42,7 +61,8 @@ public final class WildDuels extends JavaPlugin {
     getCommand("wbuild").setExecutor(protections);
     protections.start();
     new LobbyHotbar(this).start();
-    new PlayerVisibility(this).start();
+    PlayerVisibility visibility = new PlayerVisibility(this);
+    visibility.start();
     new LobbySelector(this).start();
     new GameSelector(this).start();
     new ProfileMenus(this).start();
@@ -57,6 +77,7 @@ public final class WildDuels extends JavaPlugin {
 
   @Override
   public void onDisable() {
+    if (population != null) population.close();
     if (npcs != null) npcs.close();
     if (scoreboard != null) scoreboard.close();
   }

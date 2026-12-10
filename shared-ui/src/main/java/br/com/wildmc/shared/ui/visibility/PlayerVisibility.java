@@ -19,6 +19,10 @@ public final class PlayerVisibility implements Listener {
     this.plugin = plugin;
   }
 
+  private java.util.function.Predicate<Player> applies = player -> true;
+
+  public void excludePlayers(java.util.function.Predicate<Player> excluded) { applies = excluded.negate(); }
+
   public void start() {
     Bukkit.getPluginManager().registerEvents(this, plugin);
     Bukkit.getScheduler()
@@ -32,6 +36,7 @@ public final class PlayerVisibility implements Listener {
   }
 
   private void refresh(Player viewer) {
+    if (!applies.test(viewer)) return;
     boolean off = shared().get(viewer.getUniqueId(), "visibility").getBoolean("hidden", false);
     TagService tags =
         ((WildCorePlugin) Bukkit.getPluginManager().getPlugin("wild-core"))

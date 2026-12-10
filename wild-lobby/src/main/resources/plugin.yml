@@ -4,6 +4,9 @@ main: br.com.wildmc.lobby.WildLobbyPlugin
 depend: [wild-core]
 author: WildMC
 commands:
+  lobby:
+    description: Retorna ao lobby do modo atual.
+    aliases: [l, hub]
   fly:
     description: Alterna o voo no lobby.
   loja:

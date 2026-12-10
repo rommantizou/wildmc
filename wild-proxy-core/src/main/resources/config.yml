@@ -1,0 +1,5 @@
+motd:
+  enabled: true
+  lines:
+    - "        &c&m--&e&m--&a&m--&b&m--&r &a&lFLANS MC&r &b&m--&a&m--&e&m--&c&m--&r"
+    - "              &e&lVenha se divertir"

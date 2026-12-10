@@ -1,0 +1,25 @@
+plugins { id 'java' }
+sourceSets.main.java {
+    srcDir rootProject.file('shared-ui/src/main/java')
+    srcDir rootProject.file('wild-duels/src/main/java')
+    include 'br/com/wildmc/duels/room/**', 'br/com/wildmc/duels/gladiator/**'
+    include 'br/com/wildmc/duels/model/**', 'br/com/wildmc/duels/service/DuelsActivity.java'
+    include 'br/com/wildmc/shared/ui/duels/**'
+    include 'br/com/wildmc/shared/ui/kit/KitDefaults.java'
+    include 'br/com/wildmc/shared/ui/combat/**', 'br/com/wildmc/shared/ui/spawn/LobbyCommand.java'
+}
+tasks.named('compileJava') { dependsOn ':wild-core:shadowJar' }
+group = 'br.com.wildmc'
+version = '0.1.0-SNAPSHOT'
+repositories { mavenCentral() }
+dependencies {
+    compileOnly project(':wild-core')
+    compileOnly project(':shared-platform')
+    compileOnly files(rootProject.file('libs/spigot-1.8.8.jar'))
+    testImplementation project(':wild-core')
+    testImplementation project(':shared-platform')
+    testImplementation files(rootProject.file('libs/spigot-1.8.8.jar'))
+    testImplementation 'junit:junit:4.13.2'
+}
+java { toolchain.languageVersion = JavaLanguageVersion.of(8) }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

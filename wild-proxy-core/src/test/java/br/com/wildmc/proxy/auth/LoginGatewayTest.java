@@ -65,8 +65,12 @@ public class LoginGatewayTest {
     Server login = mock(Server.class);
     net.md_5.bungee.api.config.ServerInfo info = mock(net.md_5.bungee.api.config.ServerInfo.class);
     when(login.getInfo()).thenReturn(info);
-    when(info.getName()).thenReturn("auth");
+    when(info.getName()).thenReturn("login");
     when(player.getServer()).thenReturn(login);
+    when(info.getName()).thenReturn("hg");
+    gateway.message(new PluginMessageEvent(login, player, "wild:auth", authentication(id)));
+    assertFalse(gateway.allowed(player));
+    when(info.getName()).thenReturn("login");
     gateway.message(new PluginMessageEvent(login, player, "wild:auth", authentication(id)));
     assertTrue(gateway.allowed(player));
     gateway.disconnect(new PlayerDisconnectEvent(player));
@@ -83,7 +87,7 @@ public class LoginGatewayTest {
     Server login = mock(Server.class);
     net.md_5.bungee.api.config.ServerInfo info = mock(net.md_5.bungee.api.config.ServerInfo.class);
     when(login.getInfo()).thenReturn(info);
-    when(info.getName()).thenReturn("auth");
+    when(info.getName()).thenReturn("login");
     when(player.getServer()).thenReturn(mock(Server.class));
     gateway.message(new PluginMessageEvent(login, player, "wild:auth", authentication(id)));
     assertFalse(gateway.allowed(player));

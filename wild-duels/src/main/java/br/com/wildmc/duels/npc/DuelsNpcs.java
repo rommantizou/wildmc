@@ -20,6 +20,7 @@ public final class DuelsNpcs implements CommandExecutor, TabCompleter, AutoClose
   private final SharedEntities entities;
   private final DuelsPlayMenus sopa;
   private final Map<Integer, PlayerNpc> npcs = new LinkedHashMap<>();
+  private org.bukkit.scheduler.BukkitTask countsTask;
   private final Map<Integer, String> modes = new LinkedHashMap<>();
 
   public DuelsNpcs(WildDuels plugin, DuelsPlayMenus sopa) {
@@ -38,6 +39,8 @@ public final class DuelsNpcs implements CommandExecutor, TabCompleter, AutoClose
     Set<String> names = new LinkedHashSet<>();
     for (DuelsMode mode : DuelsMode.values()) names.add(mode.id);
     for (NpcStore.Entry entry : store.load(names)) add(entry);
+    countsTask=Bukkit.getScheduler().runTaskTimer(plugin,()->npcs.forEach((id,npc)->
+        npc.text(1,"§e"+plugin.population().players(modes.get(id))+" jogando")),20,20);
   }
 
   private void add(NpcStore.Entry entry) {
@@ -54,7 +57,7 @@ public final class DuelsNpcs implements CommandExecutor, TabCompleter, AutoClose
             null,
             Arrays.asList(
                 new TextLine(1.15, "§2§l" + mode.title.toUpperCase(Locale.ROOT), false),
-                new TextLine(.9, "§e0 jogando", false)),
+                new TextLine(.9, "§e"+plugin.population().players(mode.id)+" jogando", false)),
             player -> {
               sopa.open(player, mode);
             });
@@ -120,6 +123,7 @@ public final class DuelsNpcs implements CommandExecutor, TabCompleter, AutoClose
 
   @Override
   public void close() {
+    if(countsTask!=null)countsTask.cancel();
     npcs.values().forEach(PlayerNpc::close);
     npcs.clear();
     modes.clear();

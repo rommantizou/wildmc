@@ -1,4 +1,4 @@
-package br.com.wildmc.hg.leaderboard;
+package br.com.wildmc.shared.ui.hg.leaderboard;
 
 import static org.junit.Assert.*;
 

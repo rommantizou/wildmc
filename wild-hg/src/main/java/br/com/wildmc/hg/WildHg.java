@@ -1,11 +1,11 @@
 package br.com.wildmc.hg;
 
 import br.com.wildmc.core.WildCorePlugin;
-import br.com.wildmc.hg.leaderboard.HgLeaderboards;
 import br.com.wildmc.hg.npc.HgNpcs;
-import br.com.wildmc.hg.podium.HgPodium;
 import br.com.wildmc.hg.scoreboard.HgScoreboard;
 import br.com.wildmc.shared.ui.flight.FlightCommand;
+import br.com.wildmc.shared.ui.hg.leaderboard.HgLeaderboards;
+import br.com.wildmc.shared.ui.hg.podium.HgPodium;
 import br.com.wildmc.shared.ui.hotbar.LobbyHotbar;
 import br.com.wildmc.shared.ui.navigation.GameSelector;
 import br.com.wildmc.shared.ui.navigation.LobbySelector;
@@ -20,6 +20,7 @@ public final class WildHg extends JavaPlugin {
   private HgScoreboard scoreboard;
   private HgLeaderboards leaderboards;
   private HgPodium podium;
+  private br.com.wildmc.shared.ui.rank.ModeRanks ranks;
 
   @Override
   public void onEnable() {
@@ -42,15 +43,20 @@ public final class WildHg extends JavaPlugin {
     new ProfileMenus(this).start();
     new FlightCommand(this, "wild.hg.fly").start();
     podium = new HgPodium(this);
-    new HgNpcs(this, podium).start();
+    br.com.wildmc.hg.menu.HgRoomsMenu rooms = new br.com.wildmc.hg.menu.HgRoomsMenu(this);
+    rooms.start();
+    new HgNpcs(this, podium, rooms).start();
     scoreboard = new HgScoreboard(this);
     scoreboard.start();
+    ranks = new br.com.wildmc.shared.ui.rank.ModeRanks(this,
+        br.com.wildmc.core.service.rank.RankRepository.Mode.HG);
     leaderboards = new HgLeaderboards(this, podium);
     leaderboards.start();
   }
 
   @Override
   public void onDisable() {
+    if (ranks != null) ranks.close();
     if (leaderboards != null) leaderboards.close();
     if (podium != null) podium.close();
     if (scoreboard != null) scoreboard.close();

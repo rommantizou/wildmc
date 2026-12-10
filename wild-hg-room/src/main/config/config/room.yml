@@ -1,0 +1,18 @@
+room-id: 1
+server-name: hg-room-1
+capacity: 80
+waiting-world: hg-waiting
+waiting-schematic: espera-hg.schematic
+return-server: hg
+
+waiting-base-y: 200
+maps:
+  list: [arena]
+  current: 0
+match:
+  spawn-max-y: 150
+ranks:
+  xp-per-kill: 10
+terrain:
+  world: hg-arena
+  radius: 512

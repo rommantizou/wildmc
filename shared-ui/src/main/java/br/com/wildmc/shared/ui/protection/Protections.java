@@ -16,6 +16,11 @@ import org.bukkit.event.world.WorldLoadEvent;
 public final class Protections implements Listener, CommandExecutor {
   private final org.bukkit.plugin.java.JavaPlugin plugin;
   private final Set<UUID> builders = new HashSet<>();
+  private java.util.function.Predicate<World> applies = world -> true;
+
+  public void excludeWorlds(java.util.function.Predicate<World> excluded) {
+    applies = excluded.negate();
+  }
 
   private final java.util.function.Supplier<Location> spawn;
   private final String buildPermission;
@@ -45,6 +50,7 @@ public final class Protections implements Listener, CommandExecutor {
             () -> {
               for (World world : Bukkit.getWorlds()) environment(world);
               for (Player player : Bukkit.getOnlinePlayers()) {
+                if (!applies.test(player.getWorld())) continue;
                 if (enabled("hunger")) {
                   player.setFoodLevel(20);
                   player.setSaturation(20);
@@ -77,6 +83,7 @@ public final class Protections implements Listener, CommandExecutor {
 
   @EventHandler(priority = EventPriority.HIGHEST)
   public void damage(EntityDamageEvent e) {
+    if (!applies.test(e.getEntity().getWorld())) return;
     if (enabled("damage") && e.getEntity() instanceof Player) e.setCancelled(true);
     if (enabled("damage")
         && e instanceof EntityDamageByEntityEvent
@@ -85,47 +92,56 @@ public final class Protections implements Listener, CommandExecutor {
 
   @EventHandler
   public void hunger(FoodLevelChangeEvent e) {
+    if (!applies.test(e.getEntity().getWorld())) return;
     if (enabled("hunger") && e.getEntity() instanceof Player) e.setCancelled(true);
   }
 
   @EventHandler
   public void mobs(CreatureSpawnEvent e) {
+    if (!applies.test(e.getLocation().getWorld())) return;
     if (enabled("natural-mobs") && !(e.getEntity() instanceof org.bukkit.entity.ArmorStand))
       e.setCancelled(true);
   }
 
   @EventHandler
   public void blockBreak(BlockBreakEvent e) {
+    if (!applies.test(e.getBlock().getWorld())) return;
     if (enabled("blocks") && !building(e.getPlayer())) e.setCancelled(true);
   }
 
   @EventHandler
   public void blockPlace(BlockPlaceEvent e) {
+    if (!applies.test(e.getBlock().getWorld())) return;
     if (enabled("blocks") && !building(e.getPlayer())) e.setCancelled(true);
   }
 
   @EventHandler
   public void bucketEmpty(PlayerBucketEmptyEvent e) {
+    if (!applies.test(e.getPlayer().getWorld())) return;
     if (enabled("blocks") && !building(e.getPlayer())) e.setCancelled(true);
   }
 
   @EventHandler
   public void bucketFill(PlayerBucketFillEvent e) {
+    if (!applies.test(e.getPlayer().getWorld())) return;
     if (enabled("blocks") && !building(e.getPlayer())) e.setCancelled(true);
   }
 
   @EventHandler
   public void drop(PlayerDropItemEvent e) {
+    if (!applies.test(e.getPlayer().getWorld())) return;
     if (enabled("items") && !building(e.getPlayer())) e.setCancelled(true);
   }
 
   @EventHandler
   public void pickup(PlayerPickupItemEvent e) {
+    if (!applies.test(e.getPlayer().getWorld())) return;
     if (enabled("items") && !building(e.getPlayer())) e.setCancelled(true);
   }
 
   @EventHandler
   public void click(InventoryClickEvent e) {
+    if (!applies.test(e.getWhoClicked().getWorld())) return;
     if (enabled("inventory")
         && !InventoryReordering.allows(e)
         && e.getWhoClicked() instanceof Player
@@ -134,6 +150,7 @@ public final class Protections implements Listener, CommandExecutor {
 
   @EventHandler
   public void drag(InventoryDragEvent e) {
+    if (!applies.test(e.getWhoClicked().getWorld())) return;
     if (enabled("inventory")
         && !InventoryReordering.allows(e)
         && e.getWhoClicked() instanceof Player
@@ -142,6 +159,7 @@ public final class Protections implements Listener, CommandExecutor {
 
   @EventHandler
   public void interact(PlayerInteractEvent e) {
+    if (!applies.test(e.getPlayer().getWorld())) return;
     if (enabled("interactions") && !building(e.getPlayer())) {
       e.setUseInteractedBlock(Event.Result.DENY);
       e.setUseItemInHand(Event.Result.DENY);
@@ -150,6 +168,7 @@ public final class Protections implements Listener, CommandExecutor {
 
   @EventHandler
   public void entityInteract(PlayerInteractEntityEvent e) {
+    if (!applies.test(e.getPlayer().getWorld())) return;
     if (enabled("interactions")
         && !building(e.getPlayer())
         && (e.getRightClicked() instanceof org.bukkit.entity.ItemFrame
@@ -194,6 +213,7 @@ public final class Protections implements Listener, CommandExecutor {
 
   @EventHandler
   public void respawn(PlayerRespawnEvent e) {
+    if (!applies.test(e.getPlayer().getWorld())) return;
     if (enabled("respawn")) {
       Location spawn = this.spawn.get();
       if (spawn != null) e.setRespawnLocation(spawn);

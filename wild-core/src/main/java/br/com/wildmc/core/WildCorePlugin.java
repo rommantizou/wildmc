@@ -45,6 +45,9 @@ public final class WildCorePlugin extends JavaPlugin {
   private br.com.wildmc.core.service.skin.SkinService skins;
   private br.com.wildmc.core.service.tag.TagService tags;
   private br.com.wildmc.platform.entity.SharedEntities entities;
+  private br.com.wildmc.core.service.permission.OperatorService operators;
+  private br.com.wildmc.core.service.clan.ClanService clans;
+  private br.com.wildmc.core.service.rank.XpService xp;
 
   @Override
   public void onLoad() {
@@ -59,12 +62,18 @@ public final class WildCorePlugin extends JavaPlugin {
       database.connect();
       database.initializeSchema();
       services.register(DatabaseManager.class, database);
+      operators = new br.com.wildmc.core.service.permission.OperatorService(this);
+      services.register(br.com.wildmc.core.service.permission.OperatorService.class, operators);
+      operators.start();
       services.register(
           br.com.wildmc.core.service.tag.PlayerSuffixService.class,
           new br.com.wildmc.core.service.tag.PlayerSuffixService());
       playerData = new br.com.wildmc.core.service.data.PlayerDataService(this);
       services.register(br.com.wildmc.core.service.data.PlayerDataService.class, playerData);
       new br.com.wildmc.core.service.data.DataTransferListener(this, playerData);
+      xp = new br.com.wildmc.core.service.rank.XpService(this);
+      services.register(br.com.wildmc.core.service.rank.XpService.class, xp);
+      xp.start();
       skins = new br.com.wildmc.core.service.skin.SkinService(this);
       services.register(br.com.wildmc.core.service.skin.SkinService.class, skins);
       entities = new br.com.wildmc.platform.entity.SharedEntities(this);
@@ -72,6 +81,9 @@ public final class WildCorePlugin extends JavaPlugin {
       shop = new br.com.wildmc.core.shop.ShopService(this);
       services.register(br.com.wildmc.core.shop.ShopService.class, shop);
       shop.start();
+      clans = new br.com.wildmc.core.service.clan.ClanService(this);
+      services.register(br.com.wildmc.core.service.clan.ClanService.class, clans);
+      clans.start();
       new br.com.wildmc.core.service.party.PartyBridge(this).start();
       new br.com.wildmc.core.service.display.TabService(this).start();
       new br.com.wildmc.core.service.display.BossBarService(this).start();
@@ -103,6 +115,9 @@ public final class WildCorePlugin extends JavaPlugin {
 
   @Override
   public void onDisable() {
+    if (xp != null) xp.close();
+    if (clans != null) clans.close();
+    if (operators != null) operators.close();
     if (entities != null) entities.close();
     if (tags != null) tags.close();
     if (skins != null) skins.close();

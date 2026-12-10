@@ -1,0 +1,33 @@
+name: wild-duels-room
+version: 0.1.0-SNAPSHOT
+main: br.com.wildmc.duels.room.WildDuelsRoom
+depend: [wild-core]
+author: WildMC
+commands:
+  digger:
+    description: Entra no Digger ou sai com /digger sair.
+  fast-trap:
+    aliases: [fasttrap]
+    description: Entra no Fast Trap ou sai com /fast-trap sair.
+  duelslb:
+    aliases: [wdlb]
+    description: Posiciona Rating e Winstreak na espera do mapa.
+    permission: wild.duels.leaderboard
+  battleinv:
+    description: Consulta o inventário de batalha pelo link do resultado.
+  lobby:
+    description: Volta ao lobby Duels.
+    aliases: [l, hub]
+  simulator:
+    description: Entra no Simulator ou sai com /simulator sair.
+  gladiator:
+    description: Entra no Gladiator ou sai com /gladiator sair.
+  duelsmap:
+    aliases: [dulesmap]
+    description: Cadastra mapas e carrega mundos de construção.
+    permission: wild.duels.map
+permissions:
+  wild.duels.leaderboard:
+    default: op
+  wild.duels.map:
+    default: op

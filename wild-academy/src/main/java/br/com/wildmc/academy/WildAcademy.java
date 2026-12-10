@@ -26,6 +26,7 @@ public final class WildAcademy extends JavaPlugin implements Listener {
   private AcademyKitMenus kitMenus;
   private AcademyLeaderboards leaderboards;
   private DamageTraining damageTraining;
+  private AcademyRanks ranks;
   private ExecutorService database;
   private Runnable unregisterTransfer;
   private final Map<UUID, Stats> stats = new HashMap<>();
@@ -68,7 +69,7 @@ public final class WildAcademy extends JavaPlugin implements Listener {
       Bukkit.shutdown();
       return;
     }
-    new AcademyRanks(this);
+    ranks = new AcademyRanks(this);
     new br.com.wildmc.shared.ui.flight.FlightCommand(this, "wild.academy.fly").start();
     new AcademyNpcs(this).start();
     new AcademyHotbar(this).start();
@@ -77,6 +78,11 @@ public final class WildAcademy extends JavaPlugin implements Listener {
     new ProfileMenus(this).start();
     new GameSelector(this).start();
     damageTraining = new DamageTraining(this);
+    br.com.wildmc.shared.ui.spawn.LobbyCommand.register(
+        this, this::spawn,
+        player -> {
+          if (damageTraining.isTraining(player)) damageTraining.leave(player);
+        });
     unregisterTransfer =
         core.services()
             .get(br.com.wildmc.core.service.data.PlayerDataService.class)
@@ -328,6 +334,7 @@ public final class WildAcademy extends JavaPlugin implements Listener {
 
   @Override
   public void onDisable() {
+    if (ranks != null) ranks.close();
     if (unregisterTransfer != null) unregisterTransfer.run();
     if (damageTraining != null) damageTraining.close();
     Bukkit.getScheduler().cancelTasks(this);

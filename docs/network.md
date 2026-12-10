@@ -1,63 +1,53 @@
-# Pastas dos servidores
+# Implantação e atualização
 
-Os servidores de execução ficam em `Network`, ao lado de `Sources`:
+Os diretórios, endereços, portas, mapas e arquivos de execução pertencem à instalação
+administrada. O repositório distribui código, modelos públicos e ferramentas;
+não publica a topologia de uma instalação particular.
 
-```text
-wildmc/
-├── Sources/
-└── Network/
-    ├── Proxy/
-    ├── Login/
-    ├── Lobbies/
-    │   ├── Lobby-1/
-    │   ├── Lobby-2/
-    │   ├── Lobby-3/
-    │   ├── Lobby-4/
-    │   └── Lobby-5/
-    ├── Academy/
-    │   └── Academy-lobby/
-    ├── HG/
-    │   ├── HG-1/
-    │   ├── HG-2/
-    │   ├── HG-3/
-    │   ├── HG-4/
-    │   └── HG-5/
-    ├── Duels/
-    │   ├── Duels-1/
-    │   ├── Duels-2/
-    │   ├── Duels-3/
-    │   ├── Duels-4/
-    │   └── Duels-5/
-    └── Backups/
-        └── Plugins/
-```
+## Papéis dos servidores
 
-Cada servidor mantém seu mundo, configurações, plugins e `iniciar.bat`. Os scripts usam `cd /d "%~dp0"`, portanto executam no diretório em que estão, mesmo após mover o grupo.
+| Papel | Plugins |
+| --- | --- |
+| Proxy BungeeCord | `wild-proxy-core` |
+| Login | `wild-core`, `wild-login` |
+| Lobby principal | `wild-core`, `wild-lobby` |
+| Academy | `wild-core`, `wild-academy` |
+| Lobby HG | `wild-core`, `wild-hg` |
+| Sala HG | `wild-core`, `wild-hg-room` |
+| Lobby Duels | `wild-core`, `wild-duels` |
+| Sala Duels | `wild-core`, `wild-duels-room` |
 
-Os diretórios foram separados dos nomes dos destinos no proxy. `Lobbies/Lobby-1` continua sendo o destino `lobby`, e `HG/HG-1` continua sendo `hg`. Portas, IDs e configurações dos plugins não mudam com essa organização. Não crie uma segunda pasta `HG/HG` ou `Lobbies/Lobby` para esses destinos.
+É possível executar múltiplos backends por papel. Configure destinos únicos no
+proxy, portas disponíveis e o mesmo banco do Core nos backends Spigot.
+Restrinja o acesso aos backends ao proxy e habilite o encaminhamento de UUIDs.
 
-O mapa dos 18 servidores, suas portas e plugins está em [`config/network-servers.json`](../config/network-servers.json). Os mundos, configurações privadas e backups de execução continuam fora do Git.
+## Manifesto privado
 
-## Inicialização
+`config/network-servers.example.json` é um exemplo com nomes e portas ilustrativos.
+Copie-o para `config/network-servers.local.json` e ajuste os servidores, caminhos
+relativos à raiz de execução, portas e plugins. O arquivo `.local.json` é ignorado
+pelo Git e excluído do pacote de sources. Use `-ManifestPath` para outro manifesto.
+Mundos, credenciais, logs, backups e posições administrativas permanecem fora do Git.
 
-Abra o `iniciar.bat` dentro da pasta do servidor desejado. Proxy e Login permanecem na raiz da Network; os lobbys principais ficam em `Lobbies`, e os lobbys de modalidade ficam em seu grupo. Encerre servidores com `stop` antes de mover suas pastas ou mundos.
-
-## Instalação dos plugins
-
-No PowerShell do Windows, a partir de `Sources`, confira os caminhos antes de instalar:
+## Compilar e instalar
 
 ```powershell
-.\scripts\deploy-plugins.ps1 -ValidateOnly
+.\gradlew.bat build releaseJars
+.\scripts\deploy-plugins.ps1 -NetworkPath <raiz-dos-servidores> -ValidateOnly
+.\scripts\deploy-plugins.ps1 -NetworkPath <raiz-dos-servidores> -Plugin wild-duels-room
 ```
 
-Depois de gerar os JARs em `build/release/plugins`, instale apenas o plugin desejado:
+O instalador verifica os caminhos, a existência dos JARs e os hashes SHA-256.
+`-WhatIf` mostra as operações. Servidores desligados recebem os arquivos em
+`plugins`; portas ocupadas recebem uma atualização em `plugins/update`, aplicada
+na próxima inicialização Spigot. Versões anteriores ficam no diretório de backup
+definido no manifesto. A verificação por porta pressupõe que o manifesto descreve
+processos administrados nessa máquina. No proxy, aplique a atualização pendente
+com seu processo de implantação antes de iniciar o Java.
 
-```powershell
-.\scripts\deploy-plugins.ps1 -Plugin wild-hg
-```
+Use o procedimento normal de início e encerramento de sua instalação. Preserve
+as pastas de dados ao atualizar e não use `/reload`. Alterar destinos ou plugins
+exige reinício dos processos afetados.
 
-Sem `-Plugin`, o script seleciona todos os plugins do mapa. Para outra pasta de execução, use `-NetworkPath 'D:\Minecraft\Network'`. `-WhatIf` mostra as operações sem modificar arquivos.
-
-O script verifica todos os caminhos antes de copiar. Em servidores desligados, instala em `plugins`; quando a porta do servidor está em uso, prepara o JAR em `plugins/update` para o próximo reinício. O `iniciar.bat` do proxy aplica sua atualização pendente antes de iniciar o Java. No Spigot, a pasta de atualização é processada durante a inicialização.
-
-As versões anteriores são guardadas em `Backups/Plugins/deploy-<data>/<destino>`. As cópias são verificadas por SHA-256. Ao atualizar um servidor desligado que ainda tenha um JAR pendente, o script atualiza também essa cópia para não restaurar uma versão antiga no próximo início. Use o script em uma instalação local na qual as portas do mapa correspondam aos servidores administrados.
+Veja [salas HG](hg-rooms.md) e [salas Duels](duels-rooms.md) para os procedimentos
+de cadastro dos mapas e preparação das partidas.

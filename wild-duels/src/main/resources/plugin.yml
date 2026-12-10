@@ -4,6 +4,18 @@ main: br.com.wildmc.duels.WildDuels
 depend: [wild-core]
 author: WildMC
 commands:
+  digger:
+    description: Entra no Digger ou sai com /digger sair.
+  fast-trap:
+    aliases: [fasttrap]
+    description: Entra no Fast Trap ou sai com /fast-trap sair.
+  simulator:
+    description: Entra em uma sala de Simulator.
+  gladiator:
+    description: Entra em uma sala de Gladiator ou sai com /gladiator sair.
+  lobby:
+    description: Retorna ao lobby do modo atual.
+    aliases: [l, hub]
   wdnpc:
     description: Gerencia os NPCs das modalidades do Duels.
     aliases: [wnpc]

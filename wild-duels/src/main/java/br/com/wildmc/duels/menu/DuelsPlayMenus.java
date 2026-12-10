@@ -27,6 +27,12 @@ public final class DuelsPlayMenus implements Listener {
   public void start() {
     Bukkit.getPluginManager().registerEvents(this, plugin);
     editor.start();
+    Bukkit.getScheduler().runTaskTimer(plugin,()->{
+      for(Player player:Bukkit.getOnlinePlayers()) {
+        Inventory top=player.getOpenInventory().getTopInventory();
+        if(top.getHolder() instanceof Menu)refreshCounts((Menu)top.getHolder());
+      }
+    },20,20);
   }
 
   public void open(Player player, DuelsMode mode) {
@@ -40,7 +46,7 @@ public final class DuelsPlayMenus implements Listener {
               i == 2 ? 4 : i + 1,
               0,
               "§a" + title(mode) + " (" + labels[i] + ")",
-              "§70 jogando agora!",
+              "§7"+count(mode,i)+" jogando agora!",
               "",
               "§eClique para jogar!"));
     }
@@ -95,9 +101,23 @@ public final class DuelsPlayMenus implements Listener {
     Menu menu = (Menu) event.getView().getTopInventory().getHolder();
     int slot = event.getRawSlot();
     if (slot >= 10 && slot < 10 + teams(menu.mode)) {
+      if (menu.mode == DuelsMode.GLADIATOR && slot == 10) {
+        ((br.com.wildmc.duels.WildDuels) plugin).gladiator().join(player);
+        return;
+      }
+      if(menu.mode==DuelsMode.SIMULATOR&&slot==10){
+        ((br.com.wildmc.duels.WildDuels)plugin).simulator().join(player);
+        return;
+      }
+      if(menu.mode==DuelsMode.DIGGER&&slot==10){
+        ((br.com.wildmc.duels.WildDuels)plugin).digger().join(player);return;
+      }
+      if(menu.mode==DuelsMode.FAST_TRAP&&slot==10){
+        ((br.com.wildmc.duels.WildDuels)plugin).fastTrap().join(player);return;
+      }
       player.sendMessage("§cAs partidas de " + title(menu.mode) + " ainda não estão disponíveis.");
     } else if (slot == 16) {
-      player.sendMessage("§cO seletor de mapas ainda não está disponível.");
+      // Intentionally decorative for this project.
     } else if (slot == 15 && editable(menu.mode)) {
       editor.open(
           player,
@@ -105,6 +125,19 @@ public final class DuelsPlayMenus implements Listener {
           title(menu.mode),
           defaults(menu.mode),
           () -> open(player, menu.mode));
+    }
+  }
+
+  private int count(DuelsMode mode,int option) {
+    return ((br.com.wildmc.duels.WildDuels)plugin).population().players(mode.id,option==2?4:option+1);
+  }
+  private void refreshCounts(Menu menu) {
+    for(int option=0;option<teams(menu.mode);option++) {
+      org.bukkit.inventory.ItemStack item=menu.inventory.getItem(10+option);
+      if(item==null||!item.hasItemMeta())continue;
+      org.bukkit.inventory.meta.ItemMeta meta=item.getItemMeta();
+      java.util.List<String> lore=meta.getLore();if(lore==null||lore.isEmpty())continue;
+      lore.set(0,"§7"+count(menu.mode,option)+" jogando agora!");meta.setLore(lore);item.setItemMeta(meta);menu.inventory.setItem(10+option,item);
     }
   }
 

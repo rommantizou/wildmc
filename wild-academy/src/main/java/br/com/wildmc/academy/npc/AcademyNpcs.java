@@ -107,12 +107,30 @@ public final class AcademyNpcs implements CommandExecutor, TabCompleter {
 
     void updateCount() {
       if (entry.mode.equals("damage")) return;
-      int players = servers.players(entry.mode, "");
+      int players = count(entry.mode);
       if (players != lastCount) {
         lastCount = players;
         visual.text(1, "§e" + players + " jogando");
       }
     }
+  }
+
+  private int count(String mode) {
+    Set<String> modes=new LinkedHashSet<>();modes.add(mode);
+    if(mode.equals("irregular"))modes.add("irregular-scrim");
+    if(mode.equals("arena-build"))Collections.addAll(modes,"arena-build-flat","arena-build-cave");
+    if(mode.equals("arenas"))Collections.addAll(modes,"arena-pvp","arena-anchor","arena-fps","arena-scrim");
+    if(mode.equals("duels")) {
+      for(String id:new String[]{"gladiator","digger","simulator","sopa","sumo","scrim","lava","boxing","irregular","irregular-scrim","uhc","fast-trap","bed-fight","the-bridge"})modes.add("duels-"+id);
+      for(String id:new String[]{"gladiator","simulator","sopa"})modes.add("duels-"+id+"-duplas");
+    }
+    Set<org.bukkit.World> worlds=new HashSet<>();
+    for(String value:modes) {
+      String name=servers.worldName(value,value);
+      org.bukkit.World world=name.isEmpty()?null:Bukkit.getWorld(name);
+      if(world!=null)worlds.add(world);
+    }
+    return worlds.stream().mapToInt(world->world.getPlayers().size()).sum();
   }
 
   @Override

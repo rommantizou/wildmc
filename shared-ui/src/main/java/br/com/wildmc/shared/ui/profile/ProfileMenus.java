@@ -211,7 +211,9 @@ public final class ProfileMenus implements Listener, CommandExecutor {
     switch (type) {
       case "profile":
         m = new Menu(type, 54, "Perfil", 0);
-        m.inventory.setItem(3, head(p.getName(), "§7" + p.getName(), "§fClan: §7Nenhum"));
+        m.inventory.setItem(3, head(p.getName(), "§7" + p.getName(), "§fClan: §7"
+            + ((WildCorePlugin) Bukkit.getPluginManager().getPlugin("wild-core")).services()
+                .get(br.com.wildmc.core.service.clan.ClanService.class).name(p.getUniqueId())));
         m.inventory.setItem(
             5, item(Material.TNT, "§cClan", "§7Visualize as informações de", "§7seu Clan"));
         for (int i = 9; i < 18; i++) {
@@ -433,7 +435,8 @@ public final class ProfileMenus implements Listener, CommandExecutor {
     Player p = (Player) e.getWhoClicked();
     switch (m.type) {
       case "profile":
-        if (slot == 5) p.sendMessage("§cVocê não faz parte de um clan.");
+        if (slot == 5) ((WildCorePlugin) Bukkit.getPluginManager().getPlugin("wild-core")).services()
+            .get(br.com.wildmc.core.service.clan.ClanService.class).open(p);
         else if (slot == 30) open(p, "stats", 0);
         else if (slot == 31) open(p, "skins", 0);
         else if (slot == 32) open(p, "prefs", 0);

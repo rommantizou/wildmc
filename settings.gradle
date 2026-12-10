@@ -9,3 +9,7 @@ include 'shared-platform'
 include 'wild-hg'
 
 include 'wild-duels'
+
+include 'wild-hg-room'
+
+include 'wild-duels-room'

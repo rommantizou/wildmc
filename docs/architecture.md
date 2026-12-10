@@ -14,7 +14,9 @@ Os caminhos abaixo são relativos a `src/main/java/` de cada módulo.
 | `wild-lobby` | `br/com/wildmc/lobby` | `npc`, `menu`, `shop` |
 | `wild-academy` | `br/com/wildmc/academy` | `damage`, `menu`, `npc`, `lobby`, `rank`, `leaderboard` |
 | `wild-duels` | `br/com/wildmc/duels` | `model`, `service`, `npc`, `menu`, `scoreboard` |
-| `wild-hg` | `br/com/wildmc/hg` | `npc`, `scoreboard`, `leaderboard`, `podium` |
+| `wild-duels-room` | `br/com/wildmc/duels` | `room`, `gladiator` (motor compartilhado de partidas) |
+| `wild-hg-room` | `br/com/wildmc/hg/room` | `match`, `world`, `hotbar`, `ranking`, `scoreboard` |
+| `wild-hg` | `br/com/wildmc/hg` | `npc`, `scoreboard`, `menu` |
 | `shared-ui` | `br/com/wildmc/shared/ui` | `profile`, `navigation`, `hotbar`, `visibility`, `protection`, `flight`, `spawn`, `scoreboard`, `kit` |
 | `shared-platform` | `br/com/wildmc/platform` | `entity`, `leaderboard`, `menu`, `config`, `network` |
 
@@ -42,7 +44,7 @@ O `WildAcademy` ainda coordena o ciclo das estatísticas e da scoreboard. A reor
 
 ### Lobby, HG e interfaces compartilhadas
 
-Os NPCs pertencem ao pacote `npc` de cada plugin. O menu do Walls fica em `wild-lobby/menu`. A loja visual fica em `wild-lobby/shop`, enquanto pagamentos e entrega ficam no Core. No HG, a scoreboard tem seu próprio pacote; consultas e seleção HG/Scrim ficam em `leaderboard`.
+Os NPCs pertencem ao pacote `npc` de cada plugin. O menu do Walls fica em `wild-lobby/menu`. A loja visual fica em `wild-lobby/shop`, enquanto pagamentos e entrega ficam no Core. No HG, a scoreboard tem seu próprio pacote; consultas, seleção HG/Scrim e pódio são compartilhados entre lobby e sala em `shared-ui/hg`.
 
 `shared-ui` agrupa as interfaces reutilizadas: `profile` contém os menus, catálogo e biblioteca visual de skins; `navigation` contém a bússola e o relógio; os demais pacotes cuidam de hotbar, visibilidade, proteções e voo.
 
@@ -65,7 +67,7 @@ As classes auxiliares de um sistema permanecem internas ao pacote quando não s�
 | `src/main/resources` | Descritor do plugin e recursos distribuídos |
 | `src/test/java` | Testes dos sistemas |
 | `build/generated/config` | Configurações geradas; não editar manualmente |
-| `build/release/plugins` | Os sete JARs instaláveis da network |
+| `build/release/plugins` | JARs instaláveis por papel de servidor |
 | `docs` | Guias de sistemas, configuração e validação |
 
 Os nomes das pastas de configuração representam o YAML final: `config/` gera `config.yml`, `shop/` gera `shop.yml`, `damage-arena/` gera `damage-arena.yml`. Configurações locais dos servidores, mundos e dados privados não fazem parte das sources.
@@ -81,3 +83,9 @@ Para validar e gerar os arquivos:
 ```
 
 Os menus de Duels usam `shared-ui/kit/KitEditor` para editar e persistir formatos por modalidade. Os modelos existentes do Academy ficam em `shared-ui/kit/KitDefaults`, reutilizados pelos dois plugins. O editor do Academy mantém sua navegação e dados anteriores.
+
+`wild-hg-room` é o backend de espera de uma sala de HG. O lobby (`wild-hg/menu/HgRoomsMenu`) consulta o diretório compartilhado `shared-platform/network/HgRoomDirectory`; o backend publica sua disponibilidade pelo banco do Core. O carregamento da construção fica em `wild-hg-room/.../WaitingStructure`.
+
+`core/service/permission/OperatorService` cuida do OP global, dos comandos e da aplicação no login. `core/database/OperatorRepository` concentra a persistência e a migração dos operadores locais.
+
+`wild-duels-room` compartilha o motor de Gladiator, Simulator, Digger e Fast Trap. `RoomMode` define títulos e kits; `WaitingLeaderboards` cuida dos hologramas da espera. Os lobbies transferem pelo proxy e não executam combates. Veja [salas Duels](duels-rooms.md).

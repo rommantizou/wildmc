@@ -1,7 +1,8 @@
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
   [string]$NetworkPath,
-  [ValidateSet('wild-core', 'wild-proxy-core', 'wild-login', 'wild-lobby', 'wild-academy', 'wild-hg', 'wild-duels')]
+  [string]$ManifestPath,
+  [ValidateSet('wild-core', 'wild-proxy-core', 'wild-login', 'wild-lobby', 'wild-academy', 'wild-hg', 'wild-duels', 'wild-hg-room', 'wild-duels-room')]
   [string[]]$Plugin,
   [switch]$ValidateOnly
 )
@@ -13,7 +14,13 @@ if (!$NetworkPath) {
 }
 $networkRoot = (Resolve-Path -LiteralPath $NetworkPath).Path.TrimEnd('\', '/')
 $release = Join-Path $repositoryRoot 'build/release/plugins'
-$manifest = Get-Content -LiteralPath (Join-Path $repositoryRoot 'config/network-servers.json') -Raw | ConvertFrom-Json
+if (!$ManifestPath) {
+  $ManifestPath = Join-Path $repositoryRoot 'config/network-servers.local.json'
+}
+if (!(Test-Path -LiteralPath $ManifestPath -PathType Leaf)) {
+  throw 'Create config/network-servers.local.json from config/network-servers.example.json or pass -ManifestPath.'
+}
+$manifest = Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json
 
 function Resolve-NetworkChild([string]$RelativePath) {
   if ([IO.Path]::IsPathRooted($RelativePath)) { throw 'Expected a relative network path.' }

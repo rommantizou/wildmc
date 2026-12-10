@@ -1,0 +1,103 @@
+{
+  "backupDirectory": "backups/plugins",
+  "servers": [
+    {
+      "id": "proxy",
+      "path": "proxy",
+      "port": 26000,
+      "plugins": [
+        "wild-proxy-core"
+      ]
+    },
+    {
+      "id": "login",
+      "path": "login",
+      "port": 26001,
+      "plugins": [
+        "wild-core",
+        "wild-login"
+      ]
+    },
+    {
+      "id": "lobby",
+      "path": "lobby",
+      "port": 26002,
+      "plugins": [
+        "wild-core",
+        "wild-lobby"
+      ]
+    },
+    {
+      "id": "academy",
+      "path": "academy",
+      "port": 26003,
+      "plugins": [
+        "wild-core",
+        "wild-academy"
+      ]
+    },
+    {
+      "id": "hg-lobby",
+      "path": "hg-lobby",
+      "port": 26004,
+      "plugins": [
+        "wild-core",
+        "wild-hg"
+      ]
+    },
+    {
+      "id": "hg-room",
+      "path": "hg-room",
+      "port": 26005,
+      "plugins": [
+        "wild-core",
+        "wild-hg-room"
+      ]
+    },
+    {
+      "id": "duels-lobby",
+      "path": "duels-lobby",
+      "port": 26006,
+      "plugins": [
+        "wild-core",
+        "wild-duels"
+      ]
+    },
+    {
+      "id": "gladiator",
+      "path": "gladiator",
+      "port": 26007,
+      "plugins": [
+        "wild-core",
+        "wild-duels-room"
+      ]
+    },
+    {
+      "id": "simulator",
+      "path": "simulator",
+      "port": 26008,
+      "plugins": [
+        "wild-core",
+        "wild-duels-room"
+      ]
+    },
+    {
+      "id": "digger",
+      "path": "digger",
+      "port": 26009,
+      "plugins": [
+        "wild-core",
+        "wild-duels-room"
+      ]
+    },
+    {
+      "id": "fast-trap",
+      "path": "fast-trap",
+      "port": 26010,
+      "plugins": [
+        "wild-core",
+        "wild-duels-room"
+      ]
+    }
+  ]
+}

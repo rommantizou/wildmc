@@ -1,0 +1,35 @@
+name: wild-hg-room
+version: 0.1.0-SNAPSHOT
+main: br.com.wildmc.hg.room.WildHgRoom
+depend: [wild-core]
+author: WildMC
+commands:
+  rank:
+    description: Mostra seu rank e XP do HG.
+  ranklist:
+    description: Lista os ranks do HG.
+  ranking:
+    description: Mostra sua posição no ranking do HG.
+  lobby:
+    description: Retorna ao lobby do modo atual.
+    aliases: [l, hub]
+  whlb:
+    description: Gerencia as leaderboards de HG da sala.
+    permission: wild.hg.leaderboard
+  whnpc:
+    description: Gerencia os NPCs de top da sala.
+    aliases: [wnpc]
+    permission: wild.hg.npc
+  whg:
+    description: Controla a partida de HG.
+    permission: wild.hg.room.admin
+  whgroom:
+    description: Configura a sala de HG.
+    permission: wild.hg.room.admin
+permissions:
+  wild.hg.leaderboard:
+    default: op
+  wild.hg.npc:
+    default: op
+  wild.hg.room.admin:
+    default: op

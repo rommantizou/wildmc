@@ -3,6 +3,9 @@ version: 0.1.0-SNAPSHOT
 main: br.com.wildmc.academy.WildAcademy
 depend: [wild-core]
 commands:
+  lobby:
+    description: Retorna ao lobby do modo atual.
+    aliases: [l, hub]
   wdamage:
     description: Configura a arena de Damage ou sai do treino.
   wbuild:

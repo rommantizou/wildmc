@@ -21,7 +21,7 @@ tasks.register('sourceRelease', Zip) {
         include '*.gradle', 'gradlew', 'gradlew.bat', '.gitignore', 'README.md'
         include 'docs/**', 'config/**', 'scripts/**', 'gradle/wrapper/**', 'shared-ui/src/**', 'wild-*/build.gradle', 'wild-*/src/**', 'libs/README.md'
         include 'shared-platform/build.gradle', 'shared-platform/src/**'
-        exclude '**/config.local.yml', '**/shop.local.yml'
+        exclude '**/config.local.yml', '**/shop.local.yml', '**/*.local.json'
     }
 }
 

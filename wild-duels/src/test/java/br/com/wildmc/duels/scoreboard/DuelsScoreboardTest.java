@@ -24,7 +24,7 @@ public class DuelsScoreboardTest {
             " §fWinstreak: §a0",
             " §fElo: §a0",
             "",
-            "§7Jogadores: §b3",
+            "§fJogadores: §b3",
             "",
             "§ewildmc.com.br"),
         DuelsScoreboard.lines(new YamlConfiguration(), 3));
@@ -47,7 +47,7 @@ public class DuelsScoreboardTest {
     assertEquals(" §fWins: §a9", rows.get(7));
     assertEquals(" §fWinstreak: §a2", rows.get(8));
     assertEquals(" §fElo: §a1700", rows.get(9));
-    assertEquals("§7Jogadores: §b12", rows.get(11));
+    assertEquals("§fJogadores: §b12", rows.get(11));
   }
 
   @Test

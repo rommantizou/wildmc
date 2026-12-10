@@ -12,6 +12,7 @@ public final class DuelsScoreboard extends SharedScoreboard {
     super(plugin, "duels", "§2§lDUELS", DuelsScoreboard::lines);
   }
 
+
   static List<String> lines(ConfigurationSection profile, int players) {
     List<String> lines = new ArrayList<>();
     for (DuelsMode mode : DuelsHistory.displayed(profile)) {
@@ -22,7 +23,7 @@ public final class DuelsScoreboard extends SharedScoreboard {
       lines.add(" §fWinstreak: §a" + profile.getLong(path + "winstreak", 0));
       lines.add(" §fElo: §a" + profile.getLong(path + "elo", 0));
     }
-    lines.addAll(Arrays.asList("", "§7Jogadores: §b" + players, "", "§ewildmc.com.br"));
+    lines.addAll(Arrays.asList("", "§fJogadores: §b" + players, "", "§ewildmc.com.br"));
     return lines;
   }
 }

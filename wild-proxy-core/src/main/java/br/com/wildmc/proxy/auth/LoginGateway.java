@@ -75,7 +75,7 @@ public final class LoginGateway implements Listener {
   @EventHandler(priority = EventPriority.HIGHEST)
   public void connect(ServerConnectEvent event) {
     if (allowed(event.getPlayer())) return;
-    net.md_5.bungee.api.config.ServerInfo login = plugin.getProxy().getServerInfo("auth");
+    net.md_5.bungee.api.config.ServerInfo login = plugin.getProxy().getServerInfo("login");
     if (login == null) {
       event.setCancelled(true);
       event
@@ -102,7 +102,7 @@ public final class LoginGateway implements Listener {
       return;
     Server server = (Server) event.getSender();
     ProxiedPlayer player = (ProxiedPlayer) event.getReceiver();
-    if (!server.getInfo().getName().equals("auth") || player.getServer() != server) return;
+    if (!server.getInfo().getName().equals("login") || player.getServer() != server) return;
     try {
       DataInputStream data = new DataInputStream(new ByteArrayInputStream(event.getData()));
       if (!data.readUTF().equals(player.getUniqueId().toString())) return;

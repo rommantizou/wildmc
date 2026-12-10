@@ -4,6 +4,15 @@ main: br.com.wildmc.hg.WildHg
 depend: [wild-core]
 author: WildMC
 commands:
+  rank:
+    description: Mostra seu rank e XP do HG.
+  ranklist:
+    description: Lista os ranks do HG.
+  ranking:
+    description: Mostra sua posição no ranking do HG.
+  lobby:
+    description: Retorna ao lobby do modo atual.
+    aliases: [l, hub]
   fly:
     description: Alterna o voo no lobby do HG.
   perfil:

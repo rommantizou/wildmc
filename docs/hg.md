@@ -1,22 +1,15 @@
 # Lobby do HG
 
-`wild-hg.jar` é um plugin Spigot 1.8.8 dependente do Core. Implementa somente o lobby do HG; partidas, Scrim e eventos ainda não estão implementados.
+`wild-hg.jar` é um plugin Spigot 1.8.8 dependente do Core. Implementa o lobby; o módulo `wild-hg-room` executa as salas com início manual. Scrim e eventos ainda não estão implementados.
 
-## Servidores
+## Separação dos servidores
 
-A instalação local tem cinco backends, com o mesmo plugin e banco do Core:
+O lobby usa `wild-core` e `wild-hg`, compartilhando o banco com os demais
+backends. As salas usam `wild-hg-room` e são configuradas separadamente no proxy.
+Mapas, credenciais e diretórios de execução pertencem a cada instalação.
 
-| Pasta | Destino no proxy | Porta |
-| --- | --- | --- |
-| HG/HG-1 | hg | 25575 |
-| HG/HG-2 | hg-2 | 25576 |
-| HG/HG-3 | hg-3 | 25577 |
-| HG/HG-4 | hg-4 | 25578 |
-| HG/HG-5 | hg-5 | 25579 |
-
-Cada pasta tem seu `iniciar.bat`, título de console, configuração e ID próprios. Os mundos não são copiados do Lobby principal: coloque o mapa do HG em cada servidor antes de definir o spawn e os NPCs. Os arquivos privados de conexão ficam apenas nas pastas dos servidores.
-
-Na bússola e no NPC HG do Lobby principal, `hg` é a entrada do grupo. O proxy embaralha os destinos permitidos `hg` a `hg-5` e testa quais estão disponíveis. O relógio permite escolher um HG específico; se estiver desligado, mostra `Esse lobby está desligado.`. O grupo de HG não participa da escolha dos lobbys principais após o Login.
+O destino `hg` representa o grupo de lobbies. O seletor permite escolher um
+destino específico. Veja [implantação](network.md) e [salas HG](hg-rooms.md).
 
 ## Comandos
 
@@ -66,15 +59,15 @@ O código fica em `wild-hg/src/main/java/br/com/wildmc/hg`: `npc` para os NPCs, 
 
 `/whnpc set top1`, `top2` e `top3` posicionam o primeiro, segundo e terceiro lugares na posição e direção atuais. Cada lugar pode ser posicionado uma vez por servidor. Os IDs aparecem em `/whnpc list` e são removidos com `/whnpc remove <id>`, com a mesma permissão `wild.hg.npc`.
 
-O pódio usa os três maiores valores positivos de `profile/stats.hg.hg-xp`, da mesma consulta que alimenta a leaderboard. Empates seguem nome e UUID. A atualização acontece a cada 30 segundos e não muda ao selecionar Scrim no holograma de modo.
+O pódio usa os três maiores valores positivos de XP em `wild_hg_ranks`, da mesma consulta que alimenta a leaderboard. Empates seguem nome e UUID. A atualização acontece a cada 30 segundos e não muda ao selecionar Scrim no holograma de modo.
 
 O primeiro lugar é verde, o segundo amarelo e o terceiro vermelho. Acima de cada NPC aparecem a posição, o nome e `EXP: <quantia>`. Posições sem jogador mostram `...`, EXP zero e a textura assinada de `podium.empty-skin`, distribuída em `src/main/config/config/podium.yml`.
 
 A skin atual do jogador conectado tem prioridade. Para jogadores ausentes, são usadas as skins personalizadas ou iniciais persistidas no Core; perfis premium sem textura salva podem ser consultados no serviço de sessão da Mojang. Consultas externas acontecem fora da thread principal. O cache fica em `plugins/wild-hg/podium-skins.yml`; na indisponibilidade do serviço, o NPC preserva a textura em cache ou usa a textura padrão. Somente mudanças de jogador ou de textura recriam o NPC; mudanças de EXP apenas atualizam o texto.
 
-A implementação do pódio está em `wild-hg/src/main/java/br/com/wildmc/hg/podium`, separada dos NPCs de modalidades e usando a mesma base de entidades do Core. O pódio não implementa progressão ou partidas de HG; essas modalidades deverão alimentar as estatísticas compartilhadas.
+A implementação do pódio está em `shared-ui/src/main/java/br/com/wildmc/shared/ui/hg/podium`, separada dos NPCs de modalidades e usando a mesma base de entidades do Core. O pódio não implementa progressão ou partidas de HG; essas modalidades deverão alimentar as estatísticas compartilhadas.
 A validação do pódio em Spigot 1.8.8 verificou a assinatura da textura padrão nos três NPCs, a ordenação de jogadores por XP, skins iniciais e personalizadas, retorno ao padrão quando uma posição fica vazia, atualização sem corpos duplicados e reconexão. Os testes automatizados também cobrem a associação entre UUID, EXP e skin, além de skins ausentes ou inválidas.
 
 Uma reinicialização real do servidor isolado também confirmou os IDs, o ranking e o cache de texturas. Remover um lugar pelo ID e posicioná-lo novamente não deixou corpos extras.
 
-Os caminhos de instalação seguem o [mapa da Network](network.md) e `config/network-servers.json`.
+Defina os caminhos no [manifesto privado de implantação](network.md).

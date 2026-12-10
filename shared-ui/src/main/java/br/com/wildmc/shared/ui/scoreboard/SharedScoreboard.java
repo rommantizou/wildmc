@@ -61,10 +61,17 @@ public class SharedScoreboard implements Listener, AutoCloseable {
     update(player, board);
   }
 
+  protected boolean applies(Player player) { return true; }
+
   private void update(Player player, Board board) {
+    if (!applies(player)) return;
     List<String> lines =
         formatter.apply(
             data.get(player.getUniqueId(), "profile"), Bukkit.getOnlinePlayers().size());
+    if (board.teams.length != lines.size()) {
+      board = new Board(board.previous, id, title, lines.size());
+      boards.put(player.getUniqueId(), board);
+    }
     for (int i = 0; i < lines.size(); i++) board.line(i, lines.get(i));
     if (player.getScoreboard() != board.scoreboard) player.setScoreboard(board.scoreboard);
   }

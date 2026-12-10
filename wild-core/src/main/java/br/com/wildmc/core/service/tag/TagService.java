@@ -20,6 +20,19 @@ public final class TagService implements Listener, CommandExecutor, AutoCloseabl
   private final Map<UUID, Scoreboard> viewerBoards = new HashMap<>();
   private final Set<Scoreboard> knownBoards = Collections.newSetFromMap(new WeakHashMap<>());
   private final Map<UUID, String> chatNames = new ConcurrentHashMap<>();
+  private final Map<UUID,String[]> nametagOverrides=new HashMap<>();
+
+  /** Temporary match appearance; does not change the selected tag or chat format. */
+  public void setNametag(UUID player,String prefix,String suffix) {
+    if(prefix.length()>16||suffix.length()>16)throw new IllegalArgumentException("Nametag excede 16 caracteres.");
+    String[] previous=nametagOverrides.get(player);
+    if(previous!=null&&previous[0].equals(prefix)&&previous[1].equals(suffix))return;
+    nametagOverrides.put(player,new String[]{prefix,suffix});refresh();
+  }
+  public void clearNametag(UUID player) {
+    if(nametagOverrides.remove(player)!=null)refresh();
+  }
+  public void refreshNametags(){refresh();}
   private final String[] ids = {
     "admin",
     "mod+",
@@ -192,6 +205,7 @@ public final class TagService implements Listener, CommandExecutor, AutoCloseabl
     PlayerSuffixService suffixes = plugin.services().get(PlayerSuffixService.class);
     for (Player player : Bukkit.getOnlinePlayers()) {
       String prefix = prefix(player);
+      String[] override=nametagOverrides.get(player.getUniqueId());
       int priority = ids.length;
       String active = choice(player).id;
       for (int i = 0; i < ids.length; i++) {
@@ -204,16 +218,16 @@ public final class TagService implements Listener, CommandExecutor, AutoCloseabl
           new Appearance(
               player.getUniqueId(),
               player.getName(),
-              prefix,
-              suffixes.get(player.getUniqueId()),
+              override==null?prefix:override[0],
+              override==null?suffixes.get(player.getUniqueId()):override[1],
               priority);
       if (!appearance.same(appearances.get(player.getUniqueId()))) {
         appearances.put(player.getUniqueId(), appearance);
         changed.add(appearance);
-        String name = prefix + player.getName();
-        if (!name.equals(player.getDisplayName())) player.setDisplayName(name);
-        chatNames.put(player.getUniqueId(), name);
       }
+      String name=prefix+player.getName();
+      if(!name.equals(player.getDisplayName()))player.setDisplayName(name);
+      chatNames.put(player.getUniqueId(),name);
       Scoreboard board = player.getScoreboard();
       activeBoards.add(board);
       knownBoards.add(board);
@@ -317,13 +331,13 @@ public final class TagService implements Listener, CommandExecutor, AutoCloseabl
   public void chat(AsyncPlayerChatEvent e) {
     String name =
         chatNames.getOrDefault(e.getPlayer().getUniqueId(), e.getPlayer().getDisplayName());
-    String suffix =
-        plugin.services().get(PlayerSuffixService.class).get(e.getPlayer().getUniqueId());
-    e.setFormat((name + suffix).replace("%", "%%") + " §7» §f%2$s");
+    String rank = plugin.services().get(PlayerSuffixService.class).chat(e.getPlayer().getUniqueId());
+    e.setFormat((name + rank).replace("%", "%%") + " §7» §f%2$s");
   }
 
   @EventHandler
   public void quit(org.bukkit.event.player.PlayerQuitEvent e) {
+    nametagOverrides.remove(e.getPlayer().getUniqueId());
     choices.remove(e.getPlayer().getUniqueId());
     appearances.remove(e.getPlayer().getUniqueId());
     viewerBoards.remove(e.getPlayer().getUniqueId());
@@ -335,6 +349,7 @@ public final class TagService implements Listener, CommandExecutor, AutoCloseabl
 
   @Override
   public void close() {
+    nametagOverrides.clear();
     for (Scoreboard board : new ArrayList<>(knownBoards))
       for (org.bukkit.scoreboard.Team team : new HashSet<>(board.getTeams()))
         if (PlayerTeams.owned(team)) team.unregister();

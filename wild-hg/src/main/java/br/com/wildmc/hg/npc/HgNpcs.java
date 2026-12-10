@@ -2,8 +2,8 @@ package br.com.wildmc.hg.npc;
 
 import br.com.wildmc.core.WildCorePlugin;
 import br.com.wildmc.hg.WildHg;
-import br.com.wildmc.hg.podium.HgPodium;
 import br.com.wildmc.platform.entity.*;
+import br.com.wildmc.shared.ui.hg.podium.HgPodium;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import org.bukkit.*;
@@ -17,12 +17,14 @@ public final class HgNpcs implements CommandExecutor, TabCompleter {
   private final NpcStore store;
   private final SharedEntities entities;
   private final HgPodium podium;
+  private final br.com.wildmc.hg.menu.HgRoomsMenu rooms;
   private final Map<Integer, PlayerNpc> npcs = new LinkedHashMap<>();
   private final Map<Integer, String> modes = new LinkedHashMap<>();
 
-  public HgNpcs(WildHg plugin, HgPodium podium) {
+  public HgNpcs(WildHg plugin, HgPodium podium, br.com.wildmc.hg.menu.HgRoomsMenu rooms) {
     this.plugin = plugin;
     this.podium = podium;
+    this.rooms = rooms;
     store = new NpcStore(plugin);
     entities =
         ((WildCorePlugin) Bukkit.getPluginManager().getPlugin("wild-core"))
@@ -34,6 +36,9 @@ public final class HgNpcs implements CommandExecutor, TabCompleter {
     plugin.getCommand("whnpc").setExecutor(this);
     plugin.getCommand("whnpc").setTabCompleter(this);
     for (NpcStore.Entry entry : store.load(new LinkedHashSet<>(MODES))) add(entry);
+    Bukkit.getScheduler().runTaskTimer(plugin,()->npcs.forEach((id,npc)->{
+      String mode=modes.get(id);npc.text(mode.equals("scrim")?2:1,"§e"+players(mode)+" jogando");
+    }),20,20);
   }
 
   private void add(NpcStore.Entry entry) {
@@ -47,7 +52,7 @@ public final class HgNpcs implements CommandExecutor, TabCompleter {
     if (mode.equals("scrim"))
       lines.add(new TextLine(1.4, "§6§l15:20h 17:20h 19:20h 21:20h", false));
     lines.add(new TextLine(1.15, "§2§l" + mode.toUpperCase(Locale.ROOT), false));
-    lines.add(new TextLine(.9, "§e0 jogando", false));
+    lines.add(new TextLine(.9, "§e"+players(mode)+" jogando", false));
     PlayerNpc npc =
         entities.npc(
             plugin,
@@ -59,9 +64,16 @@ public final class HgNpcs implements CommandExecutor, TabCompleter {
             plugin.getConfig().getString("npc-textures." + mode + ".signature", ""),
             null,
             lines,
-            player -> player.sendMessage("§eEm breve."));
+            player -> {
+              if (mode.equals("hg")) rooms.open(player);
+              else player.sendMessage("§eEm breve.");
+            });
     npcs.put(entry.id, npc);
     modes.put(entry.id, mode);
+  }
+
+  private int players(String mode) {
+    return mode.equals("hg")?rooms.players():new br.com.wildmc.platform.config.ServerDirectory(plugin::getConfig).players(mode,mode);
   }
 
   @Override

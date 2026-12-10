@@ -1,0 +1,18 @@
+mode: gladiator
+lobby-server: duels
+gladiator:
+  max-rooms: 8
+  elo-per-win: 10
+  post-match-seconds: 15
+simulator:
+  max-rooms: 8
+  elo-per-win: 10
+  post-match-seconds: 15
+digger:
+  max-rooms: 8
+  elo-per-win: 10
+  post-match-seconds: 15
+fast-trap:
+  max-rooms: 8
+  elo-per-win: 10
+  post-match-seconds: 15

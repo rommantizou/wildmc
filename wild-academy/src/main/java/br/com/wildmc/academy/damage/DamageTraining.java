@@ -416,7 +416,7 @@ public final class DamageTraining implements Listener {
     region = candidate;
   }
 
-  void leave(Player player) {
+  public void leave(Player player) {
     Session session = sessions.get(player.getUniqueId());
     if (session != null) finish(session, true, true);
     else player.sendMessage("§cVocê não está treinando Damage.");

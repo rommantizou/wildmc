@@ -38,3 +38,6 @@ desktop.ini
 *.hprof
 hs_err_pid*.log
 replay_pid*.log
+
+# Private deployment manifests
+/config/*.local.json
