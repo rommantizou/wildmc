@@ -1,0 +1,11 @@
+name: wild-map-generator
+version: 1.0.0
+main: br.com.wildmc.maps.MapGenerator
+depend: [TerrainControl]
+commands:
+  hgmap:
+    description: Gera originais de mapas HG com TerrainControl
+    permission: wild.maps.admin
+permissions:
+  wild.maps.admin:
+    default: op

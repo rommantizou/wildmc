@@ -13,3 +13,5 @@ include 'wild-duels'
 include 'wild-hg-room'
 
 include 'wild-duels-room'
+
+include 'wild-map-generator'

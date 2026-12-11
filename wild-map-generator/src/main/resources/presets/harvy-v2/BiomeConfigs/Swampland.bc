@@ -1,0 +1,71 @@
+BiomeExtends: 
+ResourceInheritance: true
+BiomeSize: 2
+BiomeRarity: 100
+BiomeColor: #99CC66
+IsleInBiome: 
+BiomeIsBorder: 
+NotBorderNear: 
+BiomeHeight: -0.2
+BiomeVolatility: 0.1
+SmoothRadius: 2
+MaxAverageHeight: 0.0
+MaxAverageDepth: 0.0
+Volatility1: 0.0
+Volatility2: 0.0
+VolatilityWeight1: 0.5
+VolatilityWeight2: 0.45
+DisableBiomeHeight: false
+CustomHeightControl: 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+RiverBiome: River
+RiverHeight: 0.0
+RiverVolatility: 0.0
+RiverWaterLevel: 50
+RiverCustomHeightControl: 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+StoneBlock: STONE
+SurfaceBlock: GRASS
+GroundBlock: DIRT
+SurfaceAndGroundControl: 
+ReplacedBlocks: None
+UseWorldWaterLevel: true
+WaterLevelMax: 63
+WaterLevelMin: 0
+WaterBlock: STATIONARY_WATER
+IceBlock: ICE
+BiomeTemperature: 0.8
+BiomeWetness: 0.9
+SkyColor: #7BA5FF
+WaterColor: #E0FFAE
+GrassColor: #7E6E7E
+GrassColorIsMultiplier: true
+FoliageColor: #7E6E7E
+FoliageColorIsMultiplier: true
+SmallLake(WATER,3,3.0,7,120)
+SmallLake(LAVA,2,3.0,8,120)
+Ore(DIRT,32,20,100.0,0,128,STONE)
+Ore(GRAVEL,32,10,100.0,0,128,STONE)
+Ore(COAL_ORE,16,20,100.0,0,128,STONE)
+Ore(IRON_ORE,14,30,100.0,0,64,STONE)
+Ore(GOLD_ORE,8,2,100.0,0,32,STONE)
+Ore(REDSTONE_ORE,7,8,100.0,0,16,STONE)
+Ore(LAPIS_ORE,7,1,100.0,0,16,STONE)
+UnderWaterOre(SAND,7,4,100.0,DIRT,GRASS)
+UnderWaterOre(CLAY,4,1,100.0,DIRT,CLAY)
+AboveWaterRes(WATER_LILY,1,100.0)
+Grass(Tallgrass,NotGrouped,37,6.0,GRASS,DIRT)
+Plant(BROWN_MUSHROOM,50,85.0,0,128,GRASS,DIRT,DIRT:2)
+Plant(RED_MUSHROOM,50,85.0,0,128,GRASS,DIRT,DIRT:2)
+Plant(RED_ROSE:1,10,20.0,0,128,GRASS,DIRT)
+Reed(SUGAR_CANE_BLOCK,12,100.0,0,2,GRASS,DIRT,SAND)
+Liquid(LAVA,10,80.0,8,128,STONE)
+BiomeObjects: 
+StrongholdsEnabled: true
+NetherFortressesEnabled: true
+VillageType: disabled
+MineshaftRarity: 1.0
+RareBuildingType: swampHut
+SpawnMonsters: [{"mob": "Spider", "weight": 100, "min": 4, "max": 4}, {"mob": "Zombie", "weight": 100, "min": 4, "max": 4}, {"mob": "Skeleton", "weight": 100, "min": 4, "max": 4}, {"mob": "Creeper", "weight": 100, "min": 4, "max": 4}, {"mob": "Slime", "weight": 100, "min": 4, "max": 4}, {"mob": "Enderman", "weight": 10, "min": 1, "max": 4}, {"mob": "Witch", "weight": 5, "min": 1, "max": 1}, {"mob": "Slime", "weight": 1, "min": 1, "max": 1}]
+SpawnCreatures: [{"mob": "Sheep", "weight": 12, "min": 4, "max": 4}, {"mob": "Pig", "weight": 10, "min": 4, "max": 4}, {"mob": "Chicken", "weight": 10, "min": 4, "max": 4}, {"mob": "Cow", "weight": 8, "min": 4, "max": 4}]
+SpawnWaterCreatures: [{"mob": "Squid", "weight": 10, "min": 4, "max": 4}]
+SpawnAmbientCreatures: [{"mob": "Bat", "weight": 10, "min": 8, "max": 8}]
+Tree(4,Swampland_1,25,Swampland_2,40,Swampland_3,100)

@@ -113,3 +113,5 @@ Quando todos saírem, o plugin aguarda a gravação dos dados, remove a comemora
 Os originais ficam em `plugins/wild-hg-room/maps/<id>` e nunca são sobrescritos pelo jogo. A última versão jogada de cada mundo fica em `previous-arena-<nome-do-mundo>`, substituída ao restaurar esse mapa. Na inicialização, o mapa selecionado também é copiado novamente, cobrindo uma interrupção durante a partida. Cópias de arquivos executam em segundo plano; carregar/descarregar mundos e criar entidades executam no thread principal. Se a preparação falhar, a sala permanece indisponível e registra o erro.
 
 Para trocar o original de um mapa, desligue a sala e atualize sua pasta na biblioteca. Não é preciso apagar templates nem mundos antigos. A contagem automática para iniciar continua pendente; os 15 segundos se referem ao encerramento.
+
+Para produzir novos originais com árvores do Harvy e o mesmo estilo de terreno, use o [gerador separado com TerrainControl](terraincontrol.md). Cada seed produz um mapa diferente, exportado para esta mesma biblioteca; o coliseu continua sendo criado somente pelo nosso sistema.

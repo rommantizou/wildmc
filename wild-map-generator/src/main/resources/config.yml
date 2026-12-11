@@ -1,0 +1,13 @@
+# Somente no servidor separado de geração. Não instalar na sala de partidas.
+output-directory: generated-maps
+preset: harvy-v2
+auto-start: false
+shutdown-when-finished: false
+resume: false
+chunks-per-tick: 4
+tick-budget-ms: 40
+radius: 512
+jobs:
+  - harvy-tree-01:8472391
+  - harvy-tree-02:98472391
+  - harvy-tree-03:68472391
