@@ -1,7 +1,7 @@
 BiomeExtends: 
 ResourceInheritance: true
-BiomeSize: 4
-BiomeRarity: 100
+BiomeSize: 2
+BiomeRarity: 12
 BiomeColor: #CC6600
 IsleInBiome: 
 BiomeIsBorder: 
@@ -20,7 +20,7 @@ CustomHeightControl: 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
 RiverBiome: River
 RiverHeight: -1.0
 RiverVolatility: 0.3
-RiverWaterLevel: 63
+RiverWaterLevel: 0
 RiverCustomHeightControl: 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
 StoneBlock: STONE
 SurfaceBlock: GRASS
@@ -28,7 +28,7 @@ GroundBlock: DIRT
 SurfaceAndGroundControl: 
 ReplacedBlocks: None
 UseWorldWaterLevel: true
-WaterLevelMax: 63
+WaterLevelMax: 0
 WaterLevelMin: 0
 WaterBlock: STATIONARY_WATER
 IceBlock: ICE
@@ -40,9 +40,6 @@ GrassColor: #FFFFFF
 GrassColorIsMultiplier: true
 FoliageColor: #FFFFFF
 FoliageColorIsMultiplier: true
-SmallLake(WATER,4,7.0,8,120)
-SmallLake(LAVA,2,3.0,8,120)
-UnderGroundLake(25,60,2,5.0,0,50)
 Ore(DIRT,30,25,100.0,0,128,GRASS)
 Ore(DIRT,32,20,100.0,0,128,STONE)
 Ore(GRAVEL,32,10,100.0,0,128,STONE)
@@ -60,8 +57,6 @@ Grass(Tallgrass,NotGrouped,12,100.0,GRASS,DIRT)
 Plant(BROWN_MUSHROOM,12,20.0,0,128,GRASS,DIRT,DIRT:2)
 Plant(RED_MUSHROOM,12,20.0,0,128,GRASS,DIRT,DIRT:2)
 Vines(20,20.0,64,128)
-Liquid(WATER,20,100.0,8,128,STONE)
-Liquid(LAVA,10,100.0,8,128,STONE)
 BiomeObjects: 
 StrongholdsEnabled: true
 NetherFortressesEnabled: true
@@ -72,4 +67,8 @@ SpawnMonsters: [{"mob": "Spider", "weight": 100, "min": 4, "max": 4}, {"mob": "Z
 SpawnCreatures: [{"mob": "Sheep", "weight": 12, "min": 4, "max": 4}, {"mob": "Pig", "weight": 10, "min": 4, "max": 4}, {"mob": "Chicken", "weight": 10, "min": 4, "max": 4}, {"mob": "Cow", "weight": 8, "min": 4, "max": 4}, {"mob": "Chicken", "weight": 10, "min": 4, "max": 4}]
 SpawnWaterCreatures: [{"mob": "Squid", "weight": 10, "min": 4, "max": 4}]
 SpawnAmbientCreatures: [{"mob": "Bat", "weight": 10, "min": 8, "max": 8}]
-Tree(4,jungle_1,15,jungle_2,40,jungle_3,30,JungleDE,25,JungleG,30,JungleP,100)
+Tree(1,jungle_1,5,jungle_2,10,jungle_3,10,JungleDE,10,JungleG,10,JungleP,20)
+
+SmallLake(WATER,1,1.0,50,100)
+Liquid(WATER,2,10.0,8,35,STONE)
+Liquid(LAVA,2,15.0,8,24,STONE)

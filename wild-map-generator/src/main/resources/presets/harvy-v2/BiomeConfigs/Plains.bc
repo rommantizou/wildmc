@@ -1,7 +1,7 @@
 BiomeExtends: 
 ResourceInheritance: true
 BiomeSize: 2
-BiomeRarity: 70
+BiomeRarity: 100
 BiomeColor: #8DB360
 IsleInBiome: 
 BiomeIsBorder: 
@@ -20,7 +20,7 @@ CustomHeightControl: 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
 RiverBiome: River
 RiverHeight: -1.0
 RiverVolatility: 0.3
-RiverWaterLevel: 63
+RiverWaterLevel: 0
 RiverCustomHeightControl: 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
 StoneBlock: STONE
 SurfaceBlock: GRASS
@@ -28,7 +28,7 @@ GroundBlock: DIRT
 SurfaceAndGroundControl: 
 ReplacedBlocks: None
 UseWorldWaterLevel: true
-WaterLevelMax: 63
+WaterLevelMax: 0
 WaterLevelMin: 0
 WaterBlock: STATIONARY_WATER
 IceBlock: ICE
@@ -40,9 +40,6 @@ GrassColor: #FFFFFF
 GrassColorIsMultiplier: true
 FoliageColor: #FFFFFF
 FoliageColorIsMultiplier: true
-SmallLake(WATER,3,5.0,8,120)
-SmallLake(LAVA,5,2.0,8,120)
-UnderGroundLake(25,60,2,5.0,0,50)
 Ore(GRAVEL,22,10,100.0,0,128,STONE)
 Ore(COAL_ORE,20,20,100.0,0,128,STONE)
 Ore(IRON_ORE,12,20,100.0,0,64,STONE)
@@ -56,8 +53,6 @@ Plant(RED_MUSHROOM,35,50.0,0,128,GRASS,DIRT,DIRT:2)
 Grass(DoubleTallgrass,Grouped,10,15.0,GRASS,DIRT)
 Grass(Tallgrass,NotGrouped,100,100.0,GRASS,DIRT)
 Reed(SUGAR_CANE_BLOCK,5,100.0,0,128,GRASS,DIRT,SAND)
-Liquid(WATER,20,100.0,8,128,STONE)
-Liquid(LAVA,10,100.0,8,128,STONE)
 BiomeObjects: 
 StrongholdsEnabled: false
 NetherFortressesEnabled: true
@@ -68,4 +63,8 @@ SpawnMonsters: [{"mob": "Spider", "weight": 100, "min": 4, "max": 4}, {"mob": "Z
 SpawnCreatures: [{"mob": "Sheep", "weight": 12, "min": 4, "max": 4}, {"mob": "Pig", "weight": 10, "min": 4, "max": 4}, {"mob": "Chicken", "weight": 10, "min": 4, "max": 4}, {"mob": "Cow", "weight": 8, "min": 4, "max": 4}, {"mob": "EntityHorse", "weight": 5, "min": 2, "max": 6}]
 SpawnWaterCreatures: [{"mob": "Squid", "weight": 10, "min": 4, "max": 4}]
 SpawnAmbientCreatures: [{"mob": "Bat", "weight": 10, "min": 8, "max": 8}]
-Tree(1,Savanna1,25,Savanna2,40)
+Tree(1,Savanna1,10,Savanna2,15)
+
+SmallLake(WATER,1,1.0,50,100)
+Liquid(WATER,2,10.0,8,35,STONE)
+Liquid(LAVA,2,15.0,8,24,STONE)
