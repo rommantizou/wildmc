@@ -1,4 +1,4 @@
-name: flans-login
+name: wild-login
 version: 0.1.0-SNAPSHOT
 main: br.com.wildmc.login.WildLogin
 depend: [wild-core]
@@ -10,5 +10,5 @@ commands:
   register:
     aliases: [registrar]
 permissions:
-  flans.login.admin:
+  wild.login.admin:
     default: op
