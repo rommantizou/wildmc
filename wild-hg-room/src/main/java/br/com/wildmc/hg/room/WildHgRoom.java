@@ -103,7 +103,7 @@ public final class WildHgRoom extends JavaPlugin implements Listener, CommandExe
       WaitingStructure.prepare(
           this,
           maps.worldName(),
-          location -> {
+          (location, layout) -> {
             spawn = location;
             if (getConfig().isConfigurationSection("waiting-spawn")) {
               Location saved =
@@ -129,6 +129,7 @@ public final class WildHgRoom extends JavaPlugin implements Listener, CommandExe
             leaderboards.start();
             match.onStatsSaved(leaderboards::refreshNow);
             match.reset();
+            match.prepareColiseum(location.getWorld(), layout);
             roundReturn.ready();
             open = true;
             heartbeat();

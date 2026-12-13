@@ -1,7 +1,8 @@
 package br.com.wildmc.hg.room;
 
 import java.io.*;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
+import br.com.wildmc.hg.room.match.ColiseumDeparture;
 import net.minecraft.server.v1_8_R3.NBTCompressedStreamTools;
 import net.minecraft.server.v1_8_R3.NBTTagCompound;
 import org.bukkit.*;
@@ -9,7 +10,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 
 final class WaitingStructure {
-  static void prepare(JavaPlugin plugin, String worldName, Consumer<Location> complete)
+  static void prepare(JavaPlugin plugin, String worldName, BiConsumer<Location,ColiseumDeparture.Layout> complete)
       throws IOException {
     if (!worldName.matches("[a-zA-Z0-9_-]{1,32}")) throw new IOException("Nome do mundo inválido");
     File file =
@@ -87,7 +88,7 @@ final class WaitingStructure {
           plugin.getLogger().severe("Sala fechada: nenhum spawn seguro na estrutura");
           return;
         }
-        complete.accept(spawn);
+        complete.accept(spawn,ColiseumDeparture.Layout.fromSchematic(width,height,length,baseY,blocks,metadata));
       }
     }.runTaskTimer(plugin, 1L, 1L);
   }

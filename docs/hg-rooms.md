@@ -75,13 +75,13 @@ Slots: 1 e 2 — Selecionar kit 1 e 2 (baús); 3 — Comprar kits (esmeralda); 5
 
 Permissão `wild.hg.room.admin` (OP):
 
-- `/whg start`: inicia com os jogadores conectados, remove os itens de espera e posiciona os participantes em locais seguros do terreno, em sobrevivência. Sem jogadores, recusa; com apenas um, anuncia sua vitória imediatamente.
+- `/whg start`: inicia com os jogadores conectados, remove os itens de espera e muda os participantes para sobrevivência, mantendo suas posições no coliseu. Remove as cercas de madeira do coliseu para que cada jogador salte ao terreno. Sem jogadores, recusa; com apenas um, anuncia sua vitória imediatamente.
 - `/whg dano`: alterna dano do ambiente (queda, lava, mobs etc.).
 - `/whg pvp`: alterna ataques de jogadores, incluindo projéteis e TNT com origem em jogador. Independente do dano ambiental.
 
-O início ativa dano e PvP. Morte ou desconexão elimina o participante; o último vence. Eliminados voltam como espectadores após renascer. Durante a partida, participantes podem usar itens, organizar o inventário, construir, coletar e ter fome; as proteções da espera continuam fora da partida. A sala publica RUNNING/FINISHED e bloqueia novas entradas depois do início. A scoreboard passa a indicar o estado da partida.
+O início ativa a partida com dois minutos de invencibilidade; dano ambiental e PvP só são liberados quando esse período termina. Morte ou desconexão elimina o participante; o último vence. Eliminados voltam como espectadores após renascer. Durante a partida, participantes podem usar itens, organizar o inventário, construir, coletar e ter fome; as proteções da espera continuam fora da partida. A sala publica RUNNING/FINISHED e bloqueia novas entradas depois do início. A scoreboard passa a indicar o estado da partida.
 
-A vitória desta base é anunciada no chat; kits, fases de invencibilidade, início automático e restauração para uma nova partida ainda estão pendentes. Após encerrar, a sala retorna os jogadores ao lobby HG depois de 15 segundos e restaura o mapa para outra partida, sem reiniciar o processo. O tempo de 3:00 da espera continua apenas visual.
+A vitória desta base é anunciada no chat; kits e início automático ainda estão pendentes. Após encerrar, a sala retorna os jogadores ao lobby HG depois de 15 segundos e restaura o mapa para outra partida, sem reiniciar o processo. O contador da partida acompanha os dois minutos de invencibilidade.
 
 A validação dos comandos inclui testes automatizados para sala vazia, vitória solo, eliminação, início duplicado e independência dos controles de dano/PvP.
 
@@ -115,3 +115,9 @@ Os originais ficam em `plugins/wild-hg-room/maps/<id>` e nunca são sobrescritos
 Para trocar o original de um mapa, desligue a sala e atualize sua pasta na biblioteca. Não é preciso apagar templates nem mundos antigos. A contagem automática para iniciar continua pendente; os 15 segundos se referem ao encerramento.
 
 Para produzir novos originais com árvores do Harvy e o mesmo estilo de terreno, use o [gerador separado com TerrainControl](terraincontrol.md). Cada seed produz um mapa diferente, exportado para esta mesma biblioteca; o coliseu continua sendo criado somente pelo nosso sistema.
+
+## Saída do coliseu
+
+Ao iniciar, os jogadores permanecem no coliseu e todas as cercas de madeira da estrutura, incluindo eventuais portões de cerca, são removidas como blocos de ar. Não há conversão de cercas em portões ou portinhas. Os demais materiais da construção são preservados, e as aberturas ficam protegidas contra bloqueio.
+
+Após 30 segundos do início, participantes vivos que ainda não saíram são levados para fora da borda da saída mais próxima e recebem um impulso para cair em direção ao terreno. Não há sorteio de spawn nem teleporte para o chão do mapa. Quem já saltou não é movimentado novamente. A tarefa é cancelada ao encerrar ou restaurar a partida, e as cercas originais reaparecem com seus tipos e dados preservados. A invencibilidade existente protege a queda inicial.

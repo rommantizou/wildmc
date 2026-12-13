@@ -20,6 +20,7 @@ public final class RoomMatch implements Listener, CommandExecutor, TabCompleter,
   private final MatchState state = new MatchState();
   private final PlayerDataService data;
   private final VictoryCelebration celebration;
+  private final ColiseumDeparture departure;
   private Runnable statsSaved = () -> {};
   private Runnable finished = () -> {};
 
@@ -28,6 +29,7 @@ public final class RoomMatch implements Listener, CommandExecutor, TabCompleter,
   }
 
   public void reset() {
+    departure.close();
     celebration.close();
     state.reset();
   }
@@ -41,6 +43,7 @@ public final class RoomMatch implements Listener, CommandExecutor, TabCompleter,
     this.waiting = waiting;
     this.publish = publish;
     celebration = new VictoryCelebration(plugin);
+    departure = new ColiseumDeparture(plugin, () -> phase()==MatchState.Phase.RUNNING, this::playing);
     data =
         ((WildCorePlugin) Bukkit.getPluginManager().getPlugin("wild-core"))
             .services()
@@ -49,6 +52,10 @@ public final class RoomMatch implements Listener, CommandExecutor, TabCompleter,
 
   public MatchState.Phase phase() {
     return state.phase();
+  }
+
+  public void prepareColiseum(World world,ColiseumDeparture.Layout layout) {
+    departure.prepare(world,layout);
   }
 
   public int invincibilitySeconds() {
@@ -130,26 +137,8 @@ public final class RoomMatch implements Listener, CommandExecutor, TabCompleter,
       sender.sendMessage("§cNão há jogadores para iniciar a partida.");
       return;
     }
-    List<Location> positions = new ArrayList<>();
-    for (int i = 0; i < players.size(); i++) {
-      double angle = 2 * Math.PI * i / players.size();
-      Location position =
-          safePosition(
-              spawn.getWorld(),
-              (int) Math.round(Math.cos(angle) * 24),
-              (int) Math.round(Math.sin(angle) * 24));
-      if (position == null) {
-        sender.sendMessage("§cNão foi encontrado um spawn seguro no terreno.");
-        return;
-      }
-      positions.add(position);
-    }
-    for (int i = 0; i < players.size(); i++) {
-      if (!players.get(i).teleport(positions.get(i))) {
-        for (Player player : players) player.teleport(spawn);
-        sender.sendMessage("§cNão foi possível posicionar os jogadores. A partida não iniciou.");
-        return;
-      }
+    if(!departure.ready()) {
+      sender.sendMessage("§cAs saídas do coliseu ainda não estão preparadas.");return;
     }
     state.start(players.stream().map(Player::getUniqueId).collect(Collectors.toList()));
     for (Player player : players) {
@@ -166,31 +155,27 @@ public final class RoomMatch implements Listener, CommandExecutor, TabCompleter,
       player.setFallDistance(0);
     }
     Bukkit.broadcastMessage("§aA partida de HG começou!");
+    departure.start(players);
     if (phase() == MatchState.Phase.FINISHED) announceEnd();
     publish.run();
   }
 
-  private Location safePosition(World world, int x, int z) {
-    int top = Math.min(plugin.getConfig().getInt("waiting-base-y", 180) - 10,
-        plugin.getConfig().getInt("match.spawn-max-y", 150));
-    for (int radius = 0; radius <= 12; radius++) {
-      for (int dx = -radius; dx <= radius; dx++) {
-        for (int dz = -radius; dz <= radius; dz++) {
-          if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
-          for (int y = top; y > 40; y--) {
-            Material floor = world.getBlockAt(x + dx, y, z + dz).getType();
-            if (floor != Material.GRASS
-                && floor != Material.DIRT
-                && floor != Material.SAND
-                && floor != Material.STONE) continue;
-            if (world.getBlockAt(x + dx, y + 1, z + dz).getType() == Material.AIR
-                && world.getBlockAt(x + dx, y + 2, z + dz).getType() == Material.AIR)
-              return new Location(world, x + dx + .5, y + 1, z + dz + .5);
-          }
-        }
-      }
-    }
-    return null;
+  @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+  public void movement(PlayerMoveEvent event) {departure.moved(event.getPlayer(),event.getTo());}
+
+  @EventHandler
+  public void gateInteraction(PlayerInteractEvent event) {
+    if(departure.opening(event.getClickedBlock()))event.setCancelled(true);
+  }
+
+  @EventHandler
+  public void gateBreak(org.bukkit.event.block.BlockBreakEvent event) {
+    if(departure.opening(event.getBlock()))event.setCancelled(true);
+  }
+
+  @EventHandler
+  public void gatePlace(org.bukkit.event.block.BlockPlaceEvent event) {
+    if(departure.opening(event.getBlock()))event.setCancelled(true);
   }
 
   @EventHandler
@@ -205,6 +190,7 @@ public final class RoomMatch implements Listener, CommandExecutor, TabCompleter,
 
   @EventHandler
   public void quit(PlayerQuitEvent event) {
+    departure.left(event.getPlayer());
     eliminate(event.getPlayer());
   }
 
@@ -227,6 +213,7 @@ public final class RoomMatch implements Listener, CommandExecutor, TabCompleter,
   }
 
   private void announceEnd() {
+    departure.close();
     UUID winner = state.winner();
     Player player = winner == null ? null : Bukkit.getPlayer(winner);
     if (player != null) {
@@ -267,6 +254,7 @@ public final class RoomMatch implements Listener, CommandExecutor, TabCompleter,
 
   @Override
   public void close() {
+    departure.close();
     celebration.close();
   }
 
